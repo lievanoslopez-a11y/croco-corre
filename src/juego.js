@@ -8,6 +8,7 @@ import { obstaculo2, plataforma, POWERS, powerUp, mochilaCohete, escudo, marcaPe
   grua, barBikers, coral, algas, barcoHundido, cofre, puenteLevadizo, perroMoto, efectosAgua, polvo, ovni } from './objetos.js';
 import { SKINS } from './skins.js';
 import { hornear } from './hornear.js';
+import * as TOP from './top.js';
 
 const $ = (id) => document.getElementById(id);
 const CARRIL = 2.45, CARRILES = [-CARRIL, 0, CARRIL];
@@ -625,7 +626,8 @@ $('tCerrar').onclick = cerrarTienda;
 
 // ---------------- partida ----------------
 function nuevaPartida(otraVez = false) {
-  limpiarAtrapa();
+  if (TOP.necesitaNombre()) { TOP.pedirNombre(); return; } // primero tu nombre para el TOP
+  TOP.empezar(); limpiarAtrapa();
   limpiarObjs(); limpiarProps(true); if (S.puente) { liberar(S.puente); S.puente = null; } if (jet) { liberar(jet); jet = null; } if (platillo) { liberar(platillo); platillo = null; }
   if (S.verSkin !== save.skin) { ponerSkin(save.skin); S.verSkin = save.skin; }
   Object.assign(S, { modo: 'juego', dist: 0, vel: 15, billetes: 0, vidas: 3, carril: 1, x: 0, y: 0, vy: 0, salto: false, agacha: 0, invul: 0, golpe: 0, pow: {}, escudo: false, sigFila: -40, sigProp: 10, sigDato: -70,
@@ -647,6 +649,7 @@ function finPartida() {
   $('oCartera').textContent = fmt(save.cartera);
   const b = skinBarata();
   $('oTip').textContent = b ? (save.cartera >= b.precio ? `¡Ya te alcanza para "${b.nombre}" en la tienda!` : `Te faltan ${fmt(b.precio - save.cartera)} para "${b.nombre}"`) : '¡Ya tienes todas las skins!';
+  const oT = $('oTop'); oT.textContent = ''; oT.classList.add('oculto'); TOP.guardar(S.dist).then(p => { if (p && S.modo === 'fin') { oT.textContent = `Vas en el puesto #${p.toLocaleString('es-MX')} del TOP`; oT.classList.remove('oculto'); } });
   $('oRec').style.display = record ? '' : 'none'; $('oTitulo').textContent = record ? '¡NUEVO RÉCORD!' : '¡TE ESTRELLASTE!';
   const A = S.atrapa; if (A) setTimeout(() => ui.hud.classList.add('oculto'), 400);
   setTimeout(() => { ui.hud.classList.add('oculto'); ui.over.classList.remove('oculto'); ui.card.classList.remove('ve'); ui.quiz.classList.remove('ve'); }, A ? 4300 : 2400);
@@ -1046,6 +1049,7 @@ $('bJugar').onclick = () => { audioInit(); nuevaPartida(); };
 $('bOtra').onclick = () => { audioInit(); nuevaPartida(true); };
 $('bTienda').onclick = () => { audioInit(); abrirTienda(); };
 $('bTienda2').onclick = () => { audioInit(); ui.over.classList.add('oculto'); alMenu(); abrirTienda(); };
+$('bTop').onclick = $('bTop2').onclick = () => { audioInit(); quitarSub(); TOP.abrir(); };
 $('bAlbum').onclick = $('bAlbum2').onclick = () => { quitarSub(); pintarAlbum(); ui.album.classList.remove('oculto'); };
 $('bCerrar').onclick = () => { ui.album.classList.add('oculto'); if (AU.voz) try { AU.voz.stop(); } catch (e) {} };
 $('bMenu').onclick = () => { ui.over.classList.add('oculto'); ui.menu.classList.remove('oculto'); alMenu(); };
@@ -1408,7 +1412,7 @@ function calentar() {
 
 // ---------------- arranque ----------------
 function start(d) {
-  cargar(d); ponerSkin(save.skin); S.verSkin = save.skin; modoMundo('normal'); pintarMenu();
+  cargar(d); TOP.iniciar({ save: () => save, guardar, fmt, alPagar: pintarMenu, sonido: () => sfx('ding', 0.5) }); if (TOP.necesitaNombre()) TOP.pedirNombre(); ponerSkin(save.skin); S.verSkin = save.skin; modoMundo('normal'); pintarMenu();
   window.claude?.hot?.snapshot?.(() => ({ ...save }));
   try { calentar(); } catch (e) {}
   ponerProps(-170); requestAnimationFrame(frame);

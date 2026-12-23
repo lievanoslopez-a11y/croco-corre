@@ -168,6 +168,9 @@ body.listo #carga{opacity:0;pointer-events:none}
 
 
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dos.tres{grid-template-columns:1.25fr 1fr .8fr;gap:8px}.dos.tres .btn{font-size:22px;letter-spacing:.02em;padding:0 4px}
+.btn.topB{background:linear-gradient(180deg,#ffd166,#ff9a3c);color:var(--mor)}
+#oTop{font:18px Anton;color:var(--ama);letter-spacing:.03em}
 .btn.tiendaB{background:var(--ama);color:var(--mor);position:relative}
 .btn.tiendaB.nuevo::after{content:"¡NUEVO!";position:absolute;top:-9px;right:-6px;font:12px Anton;background:var(--ros);color:#fff;padding:2px 7px;border-radius:8px;transform:rotate(6deg);animation:late .9s ease-in-out infinite alternate}
 @keyframes late{to{transform:rotate(-4deg) scale(1.08)}}
@@ -264,7 +267,7 @@ body.listo #carga{opacity:0;pointer-events:none}
       <div class="fila"><span>Tu récord</span><b id="mMejor">—</b></div>
       <div class="fila"><span>Tus billetes</span><b id="mCartera" class="verde">$0</b></div>
     </div>
-    <div class="dos"><button id="bAlbum" class="btn datos">MIS DATOS</button><button id="bTienda" class="btn tiendaB">TIENDA</button></div>
+    <div class="dos tres"><button id="bAlbum" class="btn datos">MIS DATOS</button><button id="bTienda" class="btn tiendaB">TIENDA</button><button id="bTop" class="btn topB">TOP</button></div>
     <div class="ayuda"><span><kbd>←</kbd><kbd>→</kbd> carril</span><span><kbd>↑</kbd> brinca</span><span><kbd>↓</kbd> deslízate</span><span>Desliza o toca en el cel</span></div>
     <div class="legal">Juego de fans hecho por DATAZO. No está afiliado a Rockstar Games ni Take-Two. Datos verificados con gta6bugs.com.</div>
   </div>
@@ -313,6 +316,7 @@ body.listo #carga{opacity:0;pointer-events:none}
   <h2 id="oTitulo">¡TE ESTRELLASTE!</h2>
   <div class="pts"><small>PUNTOS</small><span id="oPts">0</span></div>
   <div id="oRec">Tu mejor partida</div>
+  <div id="oTop" class="oculto"></div>
   <div class="stats">
     <div><b id="oDist">0</b><span>recorrido</span></div>
     <div><b id="oBill">0</b><span>billetes</span></div>
@@ -322,7 +326,7 @@ body.listo #carga{opacity:0;pointer-events:none}
   </div>
   <div class="cartera"><span>Tus billetes</span><b id="oCartera">$0</b><small id="oTip"></small></div>
   <button id="bOtra" class="btn jugar">OTRA VEZ</button>
-  <div class="dos"><button id="bAlbum2" class="btn datos">MIS DATOS</button><button id="bTienda2" class="btn tiendaB">TIENDA</button></div>
+  <div class="dos tres"><button id="bAlbum2" class="btn datos">MIS DATOS</button><button id="bTienda2" class="btn tiendaB">TIENDA</button><button id="bTop2" class="btn topB">TOP</button></div>
   <button id="bMenu" class="btn sec">MENÚ</button>
 </div></section>
 
