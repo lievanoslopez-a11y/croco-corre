@@ -76,7 +76,7 @@ function audioInit() {
   const n = c.sampleRate * 2; const b = c.createBuffer(1, n, c.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; AU.ruido = b;
   cargarBuf('musica', 'audio/musica_persecucion.wav').then(b => { if (!b || AU.music || (S.evento && S.evento.tipo === 'intro')) return; const s = fuenteMusica(b); s.start(0, MUS.LOOP[0]); AU.music = s; });
   cargarBuf('intro', 'audio/musica_intro.wav'); setTimeout(() => cargarBuf('musicaJefe', 'audio/musica_jefe.wav'), 4000);
-  ['ding', 'pop', 'swish', 'boing', 'impact', 'whoosh', 'shimmer', 'stamp', 'sirena', 'riser', 'doblar1', 'doblar2', 'doblar3', 'doblar4'].forEach(n => cargarBuf('sfx_' + n, `audio/sfx/${n}.mp3`)); ['iman', 'tenis', 'cohete', 'x2', 'chaleco', 'cebolla'].forEach(n => cargarBuf('e_pw_' + n, `audio/de_pw_${n}.mp3`)); cargarBuf('e_ahh', 'audio/de_ahh.mp3'); cargarBuf('e_grito', 'audio/de_grito.mp3');
+  ['ding', 'pop', 'swish', 'boing', 'impact', 'whoosh', 'shimmer', 'stamp', 'sirena', 'riser', 'doblar1', 'doblar2', 'doblar3', 'doblar4'].forEach(n => cargarBuf('sfx_' + n, `audio/sfx/${n}.mp3`)); ['iman', 'tenis', 'cohete', 'x2', 'chaleco', 'cebolla'].forEach(n => cargarBuf('e_pw_' + n, `audio/de_pw_${n}.mp3`)); cargarBuf('e_ahh', 'audio/de_ahh.mp3'); ['j_danger', 'j_cangrejo', 'j_bigfoot', 'j_ovni', 'j_pulpo', 'j_gana'].forEach(n => cargarBuf('e_' + n, `audio/de_${n}.mp3`)); cargarBuf('e_grito', 'audio/de_grito.mp3');
   ['e_puente', 'e_cae', 'e_agua', 'e_perro', 'e_vuelta'].forEach(n => cargarBuf(n, `audio/d${n}.mp3`));
   ['inicio', 'quiz', 'bien1', 'bien2', 'bien3', 'mal1', 'mal2', 'mal3', 'choque1', 'choque2', 'choque3', 'record', 'todos'].forEach(n => cargarBuf('v_' + n, `audio/d${n}.mp3`));
 }
@@ -154,7 +154,7 @@ function ganVoz(b) {
 }
 async function hablar(clave, url, { interrumpe = true, dato = false, forzar = false, fin = false } = {}) {
   if (!AU.ctx || (S.modo === 'fin' && !fin)) return 0;
-  const b = await cargarBuf(clave, url); if (!b || (S.modo === 'fin' && !fin)) return 0;
+  const b = await cargarBuf(clave, url); if (!b || (S.modo === 'fin' && !fin)) return 0; if (dato && S.jefe) return 0; // en pelea de jefe no entra ningún dato (ni uno que venía cargando)
   if (habla() && AU.vozDato && !forzar) return -1;
   if (AU.voz) { if (!interrumpe) return 0; try { AU.voz.stop(); } catch (e) {} }
   const s = AU.ctx.createBufferSource(); s.buffer = b; const ng = AU.ctx.createGain(); ng.gain.value = ganVoz(b); s.connect(ng); ng.connect(AU.vGain); s.start(); AU.voz = s; AU.vozDato = dato; AU.vozClave = clave;
@@ -1079,7 +1079,7 @@ function empezarJefe(id) {
   if (id === 'pulpo') S.pulpoAqui = true; else S.jefeIdx = (S.jefeIdx || 0) + 1;
   // se despeja el camino
   S.objs = S.objs.filter(o => { if ((esObst(o) || o.userData.tipo === 'dato' || o.userData.tipo === 'marca') && o.position.z < -14) { liberar(o); return false; } return true; });
-  S.sigFila = -150; peligro(id, true); SND.alarma(); musicaJefe(true);
+  S.sigFila = -150; peligro(id, true); SND.alarma(); musicaJefe(true); dice('j_danger', true);
 }
 function terminarJefe(gano) {
   const J = S.jefe; if (!J) return; liberar(J.g); if (J.proy) liberar(J.proy);
@@ -1127,7 +1127,7 @@ function pasoJefe(dt, avance) {
   if (S.evento) { limpiarJefe(); return; }
   if (J.fase !== 'huye' && J.fase !== 'derrota' && distEvento() < 130) { J.fase = 'huye'; J.t = 0; } // viene el puente / el ovni / la salida del mar
   const pelea = J.fase === 'pelea' || J.fase === 'regresa';
-  if (J.fase === 'peligro') { if (J.t > 1.7) { peligro(null, false); mostrarJefe(J.id, 3); J.fase = 'entra'; J.t = 0; sfx('riser', 0.6); } }
+  if (J.fase === 'peligro') { if (J.t > 1.7) { peligro(null, false); mostrarJefe(J.id, 3); J.fase = 'entra'; J.t = 0; sfx('riser', 0.6); if (habla() && AU.vozClave === 'e_j_danger') diceLuego('j_' + J.id, 120, 4); else dice('j_' + J.id, true); } }
   else if (J.fase === 'entra') { g.position.z = lerp(-190, ZJ, ease(Math.min(1, J.t / 2.2))); if (J.t > 3.6) quitarTuto(); if (J.t > 2.2 && J.t - dt <= 2.2) { J.fase = 'pelea'; J.t = 0; J.cola = J.id === 'pulpo' ? 1 : 2; J.sig = 1.6; } }
   else if (J.fase === 'pelea') {
     g.position.z = lerp(g.position.z, ZJ, 1 - Math.exp(-dt * 3)); if (J.t > 1.4) quitarTuto();
@@ -1160,7 +1160,7 @@ function pasoJefe(dt, avance) {
     }
   } else if (J.fase === 'dolor') {
     g.position.z += avance * (J.t < 0.3 ? 1 : 0); g.rotation.z = Math.sin(J.t * 30) * 0.15 * (1 - J.t); g.position.y = lerp(g.position.y, J.base + (J.id === 'ovni' ? 5 : 0), 1 - Math.exp(-dt * 2));
-    if (J.t > 1.0) { g.rotation.z = 0; if (J.vida <= 0) { J.fase = 'derrota'; J.t = 0; SND.victoria(); vozRandom('bien'); conf.lanzar(new THREE.Vector3(S.x, 2.5 + S.y, -3)); flash('rgba(255,209,102,.45)'); } else { J.fase = 'regresa'; J.t = 0; } }
+    if (J.t > 1.0) { g.rotation.z = 0; if (J.vida <= 0) { J.fase = 'derrota'; J.t = 0; SND.victoria(); dice('j_gana', true); conf.lanzar(new THREE.Vector3(S.x, 2.5 + S.y, -3)); flash('rgba(255,209,102,.45)'); } else { J.fase = 'regresa'; J.t = 0; } }
   } else if (J.fase === 'derrota') {
     g.position.z -= dt * 40 * J.t; g.position.y += dt * (J.id === 'ovni' ? 12 : 3) * J.t; g.rotation.y += dt * 8; g.rotation.x -= dt * 1.5;
     if (J.t > 2.2) { terminarJefe(true); return; }
