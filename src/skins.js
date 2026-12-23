@@ -1,0 +1,13 @@
+// Skins de Croco que se compran con los billetes que ganas corriendo. "o" son opciones de buildCroco.
+export const SKINS = [
+  { id: 'clasico', nombre: 'Croco Clásico', desc: 'El de siempre, ahora con su medallón DATAZO', precio: 0, o: { extra: 'clasico' } },
+  { id: 'bebe', nombre: 'Croco Bebé', desc: 'Pañal, chupón, mamila y sonaja', precio: 250, o: { extra: 'bebe', ojosColor: '#9fd8ff', gorra: -1, lentes: -1, camisa: 0, short: 0, tenis: 5, pelo: 0, cadenas: false, piel: '#6fd38f', pielD: '#4fb070', pielL: '#b8f5d0' } },
+  { id: 'quemado', nombre: 'Turista Quemado', desc: 'Rojo como camarón y con su flotador de flamenco', precio: 450, o: { extra: 'quemado', piel: '#ff6b5a', pielD: '#d9463a', pielL: '#ffb3a8', cresta: '#ffd166', camisa: 1, gorra: 3, lentes: 3, short: 3, tenis: 4, pelo: 0, cadenas: false } },
+  { id: 'abuela', nombre: 'Abuela Croco', desc: '¿Ya comiste, mijo? Tubos, perlas y bolsa del mandado', precio: 700, o: { extra: 'abuela', gorra: -1, lentes: -1, camisa: 0, short: 0, tenis: 4, pelo: 0, cadenas: false, piel: '#5f9a6a', pielD: '#467a52', pielL: '#a8d8b4' } },
+  { id: 'luchador', nombre: 'Croco Luchador', desc: 'Máscara con flamas, capa y cinturón de campeón', precio: 900, o: { extra: 'luchador', ojosColor: '#c8102e', gorra: -1, lentes: -1, camisa: 0, short: 0, tenis: 2, pelo: 0, cadenas: false } },
+  { id: 'bachatero', nombre: 'Croco Bachatero', desc: 'Sombrero, flor y su guitarra a la espalda', precio: 1200, o: { extra: 'bachatero', gorra: -1, lentes: 2, camisa: 0, short: 4, tenis: 1, pelo: 5 } },
+  { id: 'ejecutivo', nombre: 'Croco Ejecutivo', desc: 'Traje a rayas, maletín con plata... y chanclas', precio: 1500, o: { extra: 'ejecutivo', gorra: -1, lentes: 3, camisa: 0, short: 0, tenis: 4, pelo: 0, cadenas: false } },
+  { id: 'marciano', nombre: 'Croco Marciano', desc: 'Fosforescente, con su mini ovni y pistola de rayos', precio: 1800, o: { extra: 'marciano', brilla: true, piel: '#7dff6a', pielD: '#4fd13c', pielL: '#d6ffc8', cresta: '#e8ff7a', gorra: -1, lentes: 4, camisa: 0, short: 0, tenis: 2, pelo: 0, cadenas: false } },
+  { id: 'albino', nombre: 'Croco Albino', desc: 'Rarísimo, con cadenas de plata y diamante', precio: 2200, o: { extra: 'albino', cadenaPlata: true, piel: '#f1e6de', pielD: '#d6c3b5', pielL: '#ffffff', cresta: '#ff9fbf', panzaC: '#fff4f0', lentes: 3, camisa: 1, short: 3, tenis: 4, pelo: 1, peloColor: '#f5f0e8', peloPunta: '#ff9fbf' } },
+  { id: 'oro', nombre: 'Croco de Oro', desc: 'El rey de Leonida: corona y capa real', precio: 4500, o: { extra: 'rey', piel: '#ffc94a', pielD: '#d9961f', pielL: '#ffe9a0', cresta: '#fff4b0', oro: true, lentes: 2, camisa: 4, gorra: -1, pelo: 1, peloColor: '#2a0a4a', peloPunta: '#ffd166' } },
+];
