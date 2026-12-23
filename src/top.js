@@ -23,11 +23,17 @@ function jug() { const s = G.save(); if (!s.jugador) { s.jugador = { id: uuid(),
 
 export function limpiarNombre(n) { return String(n || '').replace(/\s+/g, ' ').trim().slice(0, 12); }
 const NOMBRE_OK = /^[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ ._-]{3,12}$/;
-const FEAS = /(puta|puto|pendej|verga|mierda|culer|marica|joto|chinga|cabron|coño|pinga|mamaguevo|nazi|hitler)/;
+// groserías y obscenidades (español, dominicano e inglés). También cacha trucos: pvt4, puuuta, p.u.t.a, berga, kabron
+const FEAS = /(puta|puto|putit|pendej|verga|vrga|vergu|mierda|culer|(^|[^i])culo|culio|culia|culiao|marica|maricon|joto|chinga|chingad|chingue|cabron|pinga|mamaguevo|mamahuevo|mamaguebo|huevon|guevon|pinche|pinchi|chingon|chingona|ojete|hdp|hijueputa|hijoeputa|hijodeputa|malparid|gonorea|prostitut|folar|cojer|cojid|chupala|chupamel|mamada|mamamela|tetas|tetona|vagina|semen|violar|violad|violacion|violador|singar|singao|singad|nalgona|panocha|conchetu|ctm|ptm|qlo|qliao|fuck|fuk|fck|shit|bitch|btch|biatch|cunt|dick|dik|pusy|ashole|bastard|slut|whore|niga|niger|fagot|porn|sexo|penis|rapist|retard|hentai|onlyfans|xvideo|pornhub|nazi|hitler)/;
+function variantes(n) {
+  let b = n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ ._-]/g, '')
+    .replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't').replace(/8/g, 'b').replace(/9/g, 'g');
+  const vs = [b, b.replace(/v/g, 'u'), b.replace(/k/g, 'c'), b.replace(/b/g, 'v'), b.replace(/q/g, 'c'), b.replace(/x/g, 'ch')];
+  return vs.concat(vs.map(v => v.replace(/(.)\1+/g, '$1')));
+}
 function nombreValido(n) {
   if (!NOMBRE_OK.test(n)) return 'Usa de 3 a 12 letras o números';
-  const s = n.toLowerCase().replace(/[áä]/g, 'a').replace(/[éë]/g, 'e').replace(/[íï]/g, 'i').replace(/[óö]/g, 'o').replace(/[úü]/g, 'u').replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/[ ._-]/g, '');
-  if (FEAS.test(s)) return 'Ese nombre no se puede, mi loco';
+  if (variantes(n).some(v => FEAS.test(v))) return 'Ese nombre no se puede, mi loco';
   return '';
 }
 
