@@ -146,7 +146,7 @@ const datoSonando = () => habla() && AU.vozDato;
 const vozIntro = () => habla() && (['v_inicio', 'v_choque3'].includes(AU.vozClave) || /^e_(mama|poli|oso)/.test(AU.vozClave || '')); // lo que dice al arrancar: el dato espera
 const diceLuego = (id, extra = 150, espera = 6) => { const w = habla() ? (AU.vozFin - AU.ctx.currentTime) * 1000 + extra : extra; if (w > espera * 1000) return; setTimeout(() => dice(id, true), w); };
 // el cartel de arriba solo sale si Croco de verdad lo dice
-const dice = (id, fuerte = false, av = null) => { if (!fuerte && habla()) return false; if (av) aviso(av[0], av[1]); hablar('e_' + id, `audio/de_${id}.mp3`, { forzar: fuerte }); return true; };
+const dice = (id, fuerte = false, av = null) => { if (S.modo !== 'juego' || (!fuerte && habla())) return false; if (av) aviso(av[0], av[1]); hablar('e_' + id, `audio/de_${id}.mp3`, { forzar: fuerte }); return true; };
 const vozRandom = (pref, nums = [1, 2, 3]) => { const n = pick(nums); return hablar('v_' + pref + n, `audio/d${pref}${n}.mp3`, { forzar: true }); };
 function nivelVoz() { if (!habla()) return 0; const a = new Uint8Array(AU.an.frequencyBinCount); AU.an.getByteTimeDomainData(a); let m = 0; for (const v of a) m = Math.max(m, Math.abs(v - 128)); return Math.min(1, m / 50); }
 function musicaAgua(on) { if (AU.mFiltro && AU.ctx) AU.mFiltro.frequency.setTargetAtTime(on ? 650 : 18000, AU.ctx.currentTime, 0.25); }
@@ -1040,6 +1040,7 @@ function musicaMenu() {
   if (!AU.music) cargarBuf('musica', 'audio/musica_persecucion.wav').then(b => { if (!b || AU.music || S.modo !== 'menu') return; const s = fuenteMusica(b); s.start(0, MUS.LOOP[0]); AU.music = s; });
 }
 function alMenu() {
+  callarse(); // al salir al menú Croco deja el dato que iba diciendo
   explicarMenu(700); musicaMenu();
   limpiarAtrapa(); quitarPerseguidor(); ui.rec.classList.remove('ve', 'cae'); celu.visible = false;
   S.modo = 'menu'; S.evento = null; S.quiz = null; fundido('#000', false); if (jet) { liberar(jet); jet = null; } if (platillo) { liberar(platillo); platillo = null; } if (S.puente) { liberar(S.puente); S.puente = null; }
