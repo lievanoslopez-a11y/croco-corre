@@ -81,7 +81,14 @@ function audioInit() {
 }
 // canción de persecución (ElevenLabs, 124 BPM, sale de la intro): suena una vez desde el principio y luego repite 16 compases
 const MUS = { HIT_A: 5.494, LOOP: [5.814, 36.782] }; // HIT_A: golpe de la intro (ahí entra la canción, en el "uno")
-function fuenteMusica(b) { const s = AU.ctx.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = MUS.LOOP[0]; s.loopEnd = Math.min(MUS.LOOP[1], b.duration); s.connect(AU.mFiltro); return s; }
+// la música se acelera con la velocidad (1.0 → 1.10); vuelve a 1 en el menú y al perder
+function ritmoMusica(r) {
+  if (!AU.ctx || !AU.music) return;
+  if (r === undefined) r = 1 + 0.1 * Math.min(1, Math.max(0, (S.vel - 17.5) / (VEL_MAX - 17.5)));
+  if (Math.abs(r - (AU.mRate || 1)) < 0.003) return; AU.mRate = r;
+  try { AU.music.playbackRate.setTargetAtTime(r, AU.ctx.currentTime, r === 1 ? 0.4 : 1.2); } catch (e) {}
+}
+function fuenteMusica(b) { AU.mRate = 1; const s = AU.ctx.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = MUS.LOOP[0]; s.loopEnd = Math.min(MUS.LOOP[1], b.duration); s.connect(AU.mFiltro); return s; }
 // la música y la voz del menú se empiezan a descargar desde que abre la página, para que suenen al primer toque
 const PRE = {}; const prebajar = url => PRE[url] || (PRE[url] = fetch(url).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null));
 ['audio/musica_persecucion.wav', 'audio/dinicio.mp3', 'audio/musica_intro.wav'].forEach(prebajar);
@@ -205,7 +212,19 @@ const agua = () => S.mundo === 'agua';
 // distancia "efectiva" para la dificultad: en la vuelta 1 es la real; desde la vuelta 2 arranca un
 // poco más abajo de como acabó la 1 y sube más despacio (más difícil, pero no imposible)
 const dEf = () => S.vuelta === 1 || S.dist0 === undefined ? S.dist : S.ef0 + (S.dist - S.dist0) * 0.3;
-const dificultad = () => Math.min(1, Math.max(dEf() / 2400, S.vuelta === 1 ? 0.16 : 0) + (S.vuelta - 1) * 0.05); // la vuelta 1 ya arranca con algo de reto
+// Daniel (23 dic): la dificultad crece EXPONENCIAL, pero nunca imposible.
+// presion(): suave al principio y cada vez sube más rápido. 1 ≈ 4 km (lo más difícil que había antes);
+// después sigue subiendo la velocidad hasta un tope (VEL_MAX) y el espacio entre filas se mide en TIEMPO
+// (nunca menos de 0.45 s entre filas), así siempre da tiempo de cambiar de carril.
+// Al llegar a otro lugar (perro / ovni) hay un respiro de ~400 m.
+const VEL_MAX = 34;
+const presion = () => {
+  const x = S.dist; let R = 0.5 * x / 4000 + 0.5 * (Math.exp(x / 2000) - 1) / (Math.E * Math.E - 1);
+  if (S.vuelta > 1 && S.dist0 !== undefined) R *= Math.min(1, 0.8 + (S.dist - S.dist0) / 2000);
+  return R;
+};
+const dificultad = () => Math.min(1, 0.16 + 0.84 * presion());
+const velObjetivo = () => { const R = presion(); return R <= 1 ? 17.5 + 12.5 * R : Math.min(VEL_MAX, 30 + 4 * (R - 1) / 3); };
 
 // ¿A qué nivel pertenece lo que está "ahead" metros adelante? null = zona de evento (puente / salida del mar)
 function nivelAdelante(ahead) {
@@ -643,7 +662,7 @@ function nuevaPartida(otraVez = false) {
   sfx('whoosh', 0.7);
 }
 function finPartida() {
-  S.modo = 'fin'; S.evento = null; callarse(); empezarAtrapa(); const pts = puntos(); const record = pts > save.mejor; if (record) save.mejor = pts;
+  S.modo = 'fin'; S.evento = null; callarse(); ritmoMusica(1); empezarAtrapa(); const pts = puntos(); const record = pts > save.mejor; if (record) save.mejor = pts;
   save.cartera += S.billetes; guardar(); mochila.visible = false; burbuja.visible = false; musicaAgua(false); quitarSub();
   $('oPts').textContent = pts; $('oDist').textContent = Math.floor(S.dist) + ' m'; $('oBill').textContent = S.billetes; $('oDatos').textContent = S.datosPartida; $('oNuevos').textContent = S.nuevosPartida; $('oAc').textContent = S.aciertos;
   $('oCartera').textContent = fmt(save.cartera);
@@ -1029,7 +1048,13 @@ canvas.addEventListener('pointerup', (e) => {
 });
 canvas.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 function togglePausa() { if (S.modo !== 'juego') return; S.pausa = !S.pausa; ui.pausa.classList.toggle('oculto', !S.pausa); if (AU.ctx) S.pausa ? AU.ctx.suspend() : AU.ctx.resume(); }
-document.addEventListener('visibilitychange', () => { if (document.hidden && S.modo === 'juego' && !S.pausa) togglePausa(); });
+function enSegundoPlano(oculto) {
+  if (oculto) { if (S.modo === 'juego' && !S.pausa) togglePausa(); if (AU.ctx && AU.ctx.state === 'running') AU.ctx.suspend(); }
+  else if (AU.ctx && !(S.modo === 'juego' && S.pausa)) AU.ctx.resume(); // en juego sigue en pausa hasta que toques
+}
+document.addEventListener('visibilitychange', () => enSegundoPlano(document.hidden));
+window.addEventListener('pagehide', () => enSegundoPlano(true));
+window.addEventListener('pageshow', () => { if (!document.hidden) enSegundoPlano(false); });
 // en el menú Croco explica de qué se trata (al primer toque y cada vez que regresas al menú)
 let explicoMenu = false;
 function explicarMenu(ms = 500) { setTimeout(() => { if (S.modo === 'menu' && AU.ctx && !habla()) { explicoMenu = true; hablar('v_inicio', 'audio/dinicio.mp3', { forzar: true }); } }, ms); }
@@ -1041,7 +1066,7 @@ function musicaMenu() {
 }
 function alMenu() {
   callarse(); // al salir al menú Croco deja el dato que iba diciendo
-  explicarMenu(700); musicaMenu();
+  explicarMenu(700); musicaMenu(); ritmoMusica(1);
   limpiarAtrapa(); quitarPerseguidor(); ui.rec.classList.remove('ve', 'cae'); celu.visible = false;
   S.modo = 'menu'; S.evento = null; S.quiz = null; fundido('#000', false); if (jet) { liberar(jet); jet = null; } if (platillo) { liberar(platillo); platillo = null; } if (S.puente) { liberar(S.puente); S.puente = null; }
   modoMundo('normal'); S.nivel = 0; S.dNivel = 0; S.z = 0; S.y = 0; limpiarObjs(); limpiarProps(true); S.sigProp = 10; ponerProps(-170); mochila.visible = false; burbuja.visible = false; pintarMenu();
@@ -1212,7 +1237,7 @@ function paso(dt) {
   let avance = 0;
   if (S.modo === 'fin' && S.atrapa) pasoAtrapa(dt);
   if (jugando && S.evento) avance = evento(dt);
-  else if (jugando) { avance = S.vel * dt; S.dist += avance; S.vel = Math.min(S.vuelta > 1 ? 27 : 30, Math.max(17.5, 15 + dEf() / 140)) + Math.min(2.4, (S.vuelta - 1) * 0.8); }
+  else if (jugando) { avance = S.vel * dt; S.dist += avance; S.vel = velObjetivo(); ritmoMusica(); }
   else if (S.modo === 'menu' || S.modo === 'tienda') avance = 4 * dt;
   if (jugando && S.evento && (S.evento.tipo === 'jet' || S.evento.tipo === 'caida')) S.dist += avance;
   if (celu.visible && jugando) { celu.position.z += avance; if (celu.position.z > 16) celu.visible = false; } // tirado en el piso, se queda atrás
@@ -1246,16 +1271,18 @@ function paso(dt) {
   for (const o of S.objs) o.position.z += avance;
   if (S.puente) S.puente.position.z += avance;
   S.sigProp += avance; ponerProps(-170); limpiarProps();
-  S.actores = S.actores.filter(a => { const ok = a.upd(dt, avance); if (!ok) { liberar(a.o); if (a.extra) liberar(a.extra); } return ok; });
+  // OJO: un actor puede crear otros mientras se actualiza (la avioneta suelta nubes verdes). Antes esos se
+  // perdían al reasignar el arreglo y se quedaban congelados en el cielo ("marcas de luces" de Daniel).
+  { const viejos = S.actores; S.actores = []; const vivos = viejos.filter(a => { const ok = a.upd(dt, avance); if (!ok) { liberar(a.o); if (a.extra) liberar(a.extra); } return ok; }); S.actores = vivos.concat(S.actores); }
   if (jugando && !S.evento) {
     S.sigFila += avance; S.sigDato += avance;
-    let hueco = Math.max(13, Math.min(S.vuelta === 1 ? 19 : 24, 24 - dEf() / 220) - (S.vuelta - 1) * 0.5); if (agua()) hueco = Math.max(24, hueco * 1.7);
+    let hueco = Math.max(S.vel * 0.45, 19 - 6 * Math.min(1, presion())); if (agua()) hueco = Math.max(24, hueco * 1.7);
     if (!S.quiz) { let nuevo = false; while (S.sigFila > -150) { ponerFila(S.sigFila); S.sigFila -= hueco; nuevo = true; } if (nuevo) asegurarSalida(); }
     else S.sigFila = Math.min(S.sigFila, -150);
     if (S.sigDato > -150 && !S.quiz && !S.fact && !datoSonando() && !S.datoPend.length && nivelAdelante(150) !== null) { ponerDato(S.sigDato); S.sigDato -= 120 + Math.random() * 60; }
     else if (S.sigDato > -150) S.sigDato = -150;
     S.sigImp -= dt; S.sigVida -= dt;
-    if (S.sigImp <= 0) { if (!S.quiz && nivelAdelante(150) !== null && S.dNivel > 40) { const antes = new Set(S.objs); imprevisto(); S.objs.forEach(o => { if (!antes.has(o)) o.userData.imp = true; }); asegurarSalida(); } S.sigImp = rnd(8, 13) - dificultad() * 3 + (agua() ? 6 : 0); }
+    if (S.sigImp <= 0) { if (!S.quiz && nivelAdelante(150) !== null && S.dNivel > 40) { const antes = new Set(S.objs); imprevisto(); S.objs.forEach(o => { if (!antes.has(o)) o.userData.imp = true; }); asegurarSalida(); } S.sigImp = rnd(8, 13) - dificultad() * 3 - Math.min(2, Math.max(0, presion() - 1)) + (agua() ? 6 : 0); }
     if (S.sigVida <= 0) { vidaFondo(); S.sigVida = rnd(3, 6); }
     // el puente: se abre cuando te acercas y caes al hueco
     if (S.puente) {
@@ -1420,5 +1447,5 @@ function start(d) {
   document.body.classList.add('listo');
 }
 document.fonts?.load?.('80px Pricedown').finally(() => { window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {}); });
-window.__croco = { finPartida, terminarIntro, empezarOvni, mover, brincar, agachar, bloqueos, renderer, S, save: () => save, plataforma, crearObst, CARRILES, billete, powerUp, limpiarObjs, poner: (o, x, z, y = 0) => { o.position.set(x, y, z); scene.add(o); S.objs.push(o); return o; }, paso, render: () => renderer.render(scene, camera), empezarQuiz, activarPower, imprevisto, vidaFondo, ponerPuente, empezarSubida, abrirTienda, NIV, celebrarCompleto, scene, camera,
+window.__croco = { AU, finPartida, terminarIntro, empezarOvni, mover, brincar, agachar, bloqueos, renderer, S, save: () => save, plataforma, crearObst, CARRILES, billete, powerUp, limpiarObjs, poner: (o, x, z, y = 0) => { o.position.set(x, y, z); scene.add(o); S.objs.push(o); return o; }, paso, render: () => renderer.render(scene, camera), empezarQuiz, activarPower, imprevisto, vidaFondo, ponerPuente, empezarSubida, abrirTienda, NIV, celebrarCompleto, scene, camera,
   ponerSkin: (id) => { ponerSkin(id); S.verSkin = id; }, tocarDato: () => { const o = tarjetaDato(); o.position.set(S.x, 1.4, 0); scene.add(o); tocarDato(o); } };
