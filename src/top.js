@@ -97,12 +97,12 @@ function armar() {
   <button id="nomNo" class="btn sec oculto">CANCELAR</button>
 </div></section>
 <section id="top" class="oculto">
-  <header><div><h2>TOP</h2><small>Los que han llegado más lejos</small></div><button class="cerrar" id="tCerrar" aria-label="Cerrar">✕</button></header>
+  <header><div><h2>TOP</h2><small>Los que han llegado más lejos</small></div><button class="cerrar" id="topCerrar" aria-label="Cerrar">✕</button></header>
   <div id="tLista"></div>
   <div id="tYo"></div>
 </section>`);
   const $ = id => document.getElementById(id);
-  $('tCerrar').onclick = () => $('top').classList.add('oculto');
+  $('topCerrar').onclick = () => $('top').classList.add('oculto');
   $('nomNo').onclick = () => $('nomBox').classList.add('oculto');
   $('nomIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('nomOk').click(); });
   $('nomIn').addEventListener('input', () => { $('nomErr').textContent = ''; });
