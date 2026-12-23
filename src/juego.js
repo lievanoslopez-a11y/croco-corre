@@ -84,7 +84,7 @@ const MUS = { HIT_A: 5.494, LOOP: [5.814, 36.782] }; // HIT_A: golpe de la intro
 // la música se acelera con la velocidad (1.0 → 1.10); vuelve a 1 en el menú y al perder
 function ritmoMusica(r) {
   if (!AU.ctx || !AU.music) return;
-  if (r === undefined) r = 1 + 0.1 * Math.min(1, Math.max(0, (S.vel - 17.5) / (VEL_MAX - 17.5)));
+  if (r === undefined) r = 1 + 0.1 * Math.min(1, Math.max(0, (S.vel - 18.5) / (VEL_MAX - 18.5)));
   if (Math.abs(r - (AU.mRate || 1)) < 0.003) return; AU.mRate = r;
   try { AU.music.playbackRate.setTargetAtTime(r, AU.ctx.currentTime, r === 1 ? 0.4 : 1.2); } catch (e) {}
 }
@@ -219,12 +219,12 @@ const dEf = () => S.vuelta === 1 || S.dist0 === undefined ? S.dist : S.ef0 + (S.
 // Al llegar a otro lugar (perro / ovni) hay un respiro de ~400 m.
 const VEL_MAX = 34;
 const presion = () => {
-  const x = S.dist; let R = 0.5 * x / 4000 + 0.5 * (Math.exp(x / 2000) - 1) / (Math.E * Math.E - 1);
+  const x = S.dist; let R = 0.7 * x / 3200 + 0.3 * (Math.exp(x / 1600) - 1) / (Math.E * Math.E - 1); // Daniel: los primeros 2 km un poco más de reto
   if (S.vuelta > 1 && S.dist0 !== undefined) R *= Math.min(1, 0.8 + (S.dist - S.dist0) / 2000);
   return R;
 };
-const dificultad = () => Math.min(1, 0.16 + 0.84 * presion());
-const velObjetivo = () => { const R = presion(); return R <= 1 ? 17.5 + 12.5 * R : Math.min(VEL_MAX, 30 + 4 * (R - 1) / 3); };
+const dificultad = () => Math.min(1, 0.2 + 0.8 * presion());
+const velObjetivo = () => { const R = presion(); return R <= 1 ? 18.5 + 11.5 * R : Math.min(VEL_MAX, 30 + 4 * (R - 1) / 3); };
 
 // ¿A qué nivel pertenece lo que está "ahead" metros adelante? null = zona de evento (puente / salida del mar)
 function nivelAdelante(ahead) {
@@ -322,18 +322,20 @@ function ponerBilletes(c, z, n = 5, y = 1.0, arco = false) {
 }
 function ponerPower(c, z, y) {
   const tipos = ['iman', 'iman', 'tenis', 'tenis', 'x2', 'x2', 'chaleco', 'cohete', 'cohete']; if (S.vidas < 3) tipos.push('cebolla', 'cebolla');
-  if (agua()) tipos.splice(tipos.indexOf('cohete'), 2);
+  if (agua() || nivelAdelante(-z + S.vel * POWERS.cohete.dur + 60) === null) tipos.splice(tipos.indexOf('cohete'), 2);
   const t = pick(tipos); const o = t === 'iman' ? lentesOro() : powerUp(t); if (t === 'iman') o.userData.power = 'iman';
   o.position.set(CARRILES[c], y ?? (1.4 + (agua() ? 0.9 : 0)), z); scene.add(o); S.objs.push(o); return o;
 }
+const absFila = z => S.dist - z; // posición "absoluta" de una fila (no cambia mientras avanzas)
 function ponerFila(z) {
   const nv = nivelAdelante(-z); if (nv === null) return;
+  if (!S.ultAbs || S.ultAbs.some(a => a > absFila(z) + 1)) S.ultAbs = [absFila(z), absFila(z), absFila(z)]; // partida nueva
   const N = NIV[nv]; const dif = dificultad(); const base = N.agua ? 0.9 : 0;
   S.platCool = (S.platCool || 0) - 1;
   // 1) segundo piso: tráiler / contenedores / troncos con rampa
   if (N.plat && S.platCool <= 0 && Math.random() < 0.14 + dif * 0.08) {
     const c = Math.floor(Math.random() * 3); const n = 1 + Math.floor(Math.random() * (dif > 0.4 ? 3 : 2));
-    const p = plataforma(N.plat, n, true); p.position.set(CARRILES[c], 0, z); scene.add(p); S.objs.push(p);
+    const p = plataforma(N.plat, n, true); p.position.set(CARRILES[c], 0, z); scene.add(p); S.objs.push(p); S.ultAbs[c] = absFila(z);
     S.objs = S.objs.filter(o => { if (o.userData.vx && o.position.z < z + 30 && o.position.z > z - p.userData.L - 30) { liberar(o); return false; } return true; }); // nadie camina a través del tráiler
     const L = p.userData.L; for (let d = 2; d < L - 1; d += 2.4) { const b = billete(); b.position.set(CARRILES[c], p.userData.top + 1.0, z - d); scene.add(b); S.objs.push(b); }
     // a veces otra plataforma pegada en el carril de al lado, para brincar de techo en techo
@@ -344,16 +346,20 @@ function ponerFila(z) {
   const libresPlat = [0, 1, 2].filter(c => !carrilEnPlat(c, z));
   // 2) obstáculo que se mueve (patinador, tiburón) o motociclista que viene de frente
   if (N.mov && Math.random() < (N.agua ? 0.06 + dif * 0.05 : 0.12 + dif * 0.12)) {
-    if (N.mov === 'moto') { const ok = carrilesLibres(z, z + 80).filter(c => libresPlat.includes(c)); if (ok.length) { const c = pick(ok); const o = crearObst('moto'); o.position.set(CARRILES[c], base, z); scene.add(o); S.objs.push(o); const otra = libresPlat.filter(k => k !== c); if (otra.length) ponerBilletes(pick(otra), z, 5, 1.0 + base); return; } }
-    else { const lib = [0, 1, 2].filter(c => !carrilEnPlat(c, z)); if (lib.length === 3) { if (N.mov === 'gallina' && !S.gallinaVista) { S.gallinaVista = true; setTimeout(() => { dice('gallina', false, ['¡GALLINA, QUÍTATE!', '#ffd166']); }, 1500); } if (N.mov === 'oso' && !S.osoVisto) { S.osoVisto = true; setTimeout(() => { dice('oso', false, ['¡UN OSO! TRANQUILO, QUE NO TRAIGO MIEL', '#ffd166']); }, 1800); } const o = crearObst(N.mov); o.position.set(CARRILES[pick(lib)], N.mov === 'tiburon' ? base * 0.5 : base, z); scene.add(o); S.objs.push(o); return; } }
+    if (N.mov === 'moto') { const ok = carrilesLibres(z, z + 80).filter(c => libresPlat.includes(c)); if (ok.length) { const c = pick(ok); const o = crearObst('moto'); o.position.set(CARRILES[c], base, z); scene.add(o); S.objs.push(o); S.ultAbs[c] = absFila(z); const otra = libresPlat.filter(k => k !== c); if (otra.length) ponerBilletes(pick(otra), z, 5, 1.0 + base); return; } }
+    else { const lib = [0, 1, 2].filter(c => !carrilEnPlat(c, z)); if (lib.length === 3) { if (N.mov === 'gallina' && !S.gallinaVista) { S.gallinaVista = true; setTimeout(() => { dice('gallina', false, ['¡GALLINA, QUÍTATE!', '#ffd166']); }, 1500); } if (N.mov === 'oso' && !S.osoVisto) { S.osoVisto = true; setTimeout(() => { dice('oso', false, ['¡UN OSO! TRANQUILO, QUE NO TRAIGO MIEL', '#ffd166']); }, 1800); } const cm = pick(lib); const o = crearObst(N.mov); o.position.set(CARRILES[cm], N.mov === 'tiburon' ? base * 0.5 : base, z); scene.add(o); S.objs.push(o); S.ultAbs[cm] = absFila(z); return; } }
   }
   // 3) fila normal: 1, 2 o 3 carriles con algo (siempre queda una salida)
   let n = Math.random() < (N.agua ? 0.2 + dif * 0.12 : 0.42 + dif * 0.35) ? 2 : 1; if (!N.agua && dif > 0.2 && Math.random() < 0.1 + dif * 0.18) n = 3;
   // junto a un tráiler siempre queda un carril de piso libre
   if (libresPlat.length <= 1) n = 0; else if (libresPlat.length === 2) n = Math.min(n, 1);
   if (n === 0) { if (libresPlat.length) ponerBilletes(pick(libresPlat), z, 5, 1.0 + base); return; }
+  // Daniel: "que en ningún momento te puedas quedar nomás quieto". Ningún carril pasa más de ~2.3 s
+  // (1.8 s en el agua, donde antes podías quedarte quieto) sin algo que esquivar; los carriles "hambrientos" llevan obstáculo en esta fila.
+  const hambre = [0, 1, 2].filter(c => libresPlat.includes(c) && absFila(z) - S.ultAbs[c] > S.vel * (N.agua ? 1.8 : 2.3));
+  n = Math.max(n, Math.min(hambre.length, libresPlat.length - 1));
   // el carril libre queda cerca del anterior, para que siempre te dé tiempo de llegar
-  const prev = S.libreAnt ?? 1; const carr = shuffle(libresPlat.slice()).sort((a, b) => Math.abs(b - prev) - Math.abs(a - prev)); n = Math.min(n, carr.length);
+  const prev = S.libreAnt ?? 1; const carr = shuffle(libresPlat.slice()).sort((a, b) => (hambre.includes(b) - hambre.includes(a)) || (Math.abs(b - prev) - Math.abs(a - prev))); n = Math.min(n, carr.length);
   const bloq = carr.slice(0, n); const libre = carr[n]; if (libre !== undefined) S.libreAnt = libre;
   const pasable = libre === undefined && libresPlat.length === 3 ? bloq[Math.floor(Math.random() * n)] : -1; // si se llenan los 3, uno se brinca o se pasa agachado
   let ultimo = null;
@@ -364,7 +370,7 @@ function ponerFila(z) {
     let o = crearObst(pick(N.obst)); let tries = 0;
     while (c === pasable && o.userData.nob && !o.userData.alto && tries++ < 15) { liberar(o); o = crearObst(pick(N.obst)); }
     if (c === pasable && o.userData.nob && !o.userData.alto) { liberar(o); o = crearObst(N.agua ? 'red' : 'barrera'); }
-    o.position.set(CARRILES[c], base, z); if (o.userData.bob) o.userData.y0 = base; scene.add(o); S.objs.push(o); ultimo = o;
+    o.position.set(CARRILES[c], base, z); if (o.userData.bob) o.userData.y0 = base; scene.add(o); S.objs.push(o); ultimo = o; S.ultAbs[c] = absFila(z);
   });
   // billetes en el carril libre o en arco sobre algo que se brinca
   if (libre !== undefined && Math.random() < 0.05) { ponerPower(libre, z + 2); return; }
@@ -416,8 +422,8 @@ function imprevisto(forzado) {
   const N = NIV[S.nivel]; const tipo = forzado || pick(N.imp); const z0 = -150;
   const libres = carrilesLibres(z0, -8).filter(c => !carrilEnPlat(c, -60) && !carrilEnPlat(c, -100));
   if (tipo === 'persecucion' && libres.length) {
-    const c = pick(libres); const car = carroDeportivo(); car.position.set(CARRILES[c], 0, z0); car.userData = { tipo: 'carro', h: 1.3, largo: 4.4, nob: true, vz: 16 }; scene.add(car); S.objs.push(car);
-    const pol = patrullaLateral(); pol.position.set(CARRILES[c], 0, z0 - 9); Object.assign(pol.userData, { tipo: 'patrullaChase', h: 2, largo: 4.2, nob: true, vz: 16 }); scene.add(pol); S.objs.push(pol);
+    const c = pick(libres); const car = carroDeportivo(); car.position.set(CARRILES[c], 0, z0); car.userData = { tipo: 'carro', h: 1.3, largo: 4.4, nob: true, vz: 22 }; scene.add(car); S.objs.push(car);
+    const pol = patrullaLateral(); pol.position.set(CARRILES[c], 0, z0 - 9); Object.assign(pol.userData, { tipo: 'patrullaChase', h: 2, largo: 4.2, nob: true, vz: 22 }); scene.add(pol); S.objs.push(pol);
     marcas(c, [-38, -50, -62]); dice('poli', false, ['¡LA POLICÍA! YO NO FUI', '#ff6b6b']); sfx('sirena', 0.6); SND.motor(2.2, 90);
   } else if (tipo === 'patinadores') {
     for (let i = 0; i < 2; i++) { const z = -110 - i * 18; if ([0, 1, 2].some(c => carrilEnPlat(c, z))) continue; const o = crearObst('patinador'); o.position.set(pick(CARRILES), 0, z); scene.add(o); S.objs.push(o); }
@@ -428,14 +434,14 @@ function imprevisto(forzado) {
     dice('arriba', false, ['¡OJO ARRIBA!', '#ffd166']); sfx('riser', 0.4, 1.4);
   } else if (tipo === 'motosCortan') {
     const cs = shuffle(libres.slice()).slice(0, 2);
-    cs.forEach((c, i) => { const o = crearObst('moto'); const lado = c === 0 ? -1 : c === 2 ? 1 : (i ? 1 : -1); o.position.set(lado * 7.5, 0, -95 - i * 14); o.userData.corta = CARRILES[c]; o.userData.vz = 7; scene.add(o); S.objs.push(o); marcas(c, [-34 - i * 14]); });
+    cs.forEach((c, i) => { const o = crearObst('moto'); const lado = c === 0 ? -1 : c === 2 ? 1 : (i ? 1 : -1); o.position.set(lado * 7.5, 0, -95 - i * 14); o.userData.corta = CARRILES[c]; o.userData.vz = 11; scene.add(o); S.objs.push(o); marcas(c, [-34 - i * 14]); });
     if (cs.length) { dice('matones', false, ['¡AY NO, LOS MATONES!', '#ff3ea5']); SND.motor(2.5, 60); }
   } else if (tipo === 'explosion') {
     explotar(pick([-1, 1]) * rnd(6.5, 9), -40, true);
   } else if (tipo === 'tiburon') {
     const o = crearObst('tiburon'); o.position.set(o.userData.vx > 0 ? -6 : 6, 0.5, -70); o.userData.vx *= 1.4; scene.add(o); S.objs.push(o); dice('tiburon', false, ['¡UN TIBURÓN! ¡QUIERO A MI MAMÁ!', '#ff6b6b']);
   } else if (tipo === 'helicoptero' && libres.length) { // helicóptero con reflector y una patrulla que viene de frente
-    const c = pick(libres); const pol = patrullaLateral(); pol.position.set(CARRILES[c], 0, z0); Object.assign(pol.userData, { tipo: 'patrullaChase', h: 2, largo: 4.2, nob: true, vz: 12 }); scene.add(pol); S.objs.push(pol);
+    const c = pick(libres); const pol = patrullaLateral(); pol.position.set(CARRILES[c], 0, z0); Object.assign(pol.userData, { tipo: 'patrullaChase', h: 2, largo: 4.2, nob: true, vz: 18 }); scene.add(pol); S.objs.push(pol);
     const h = helicoptero(true); h.position.set(CARRILES[c], 13, z0 - 6); scene.add(h); marcas(c, [-40, -52, -64]);
     S.actores.push({ o: h, upd(dt, av) { h.position.z = pol.parent ? pol.position.z - 6 : h.position.z + av - 8 * dt; h.position.x = lerp(h.position.x, pol.parent ? pol.position.x : h.position.x, 0.1); h.userData.rotor.rotation.y += dt * 25; h.rotation.z = Math.sin(S.t) * 0.06; if (h.userData.luz) h.userData.luz.material.opacity = 0.16 + Math.sin(S.t * 8) * 0.04; return h.position.z < 40 && h.position.z > -260; } });
     dice('heli', false, ['¡EL HELICÓPTERO! APAGA ESA LUZ', '#fff7c2']); sfx('sirena', 0.5); SND.motor(2.6, 45);
@@ -447,7 +453,7 @@ function imprevisto(forzado) {
       const sh = sombraCaida(); sh.position.set(CARRILES[c], 0.06, z); sh.userData = { tipo: 'sombraCae', due: o }; scene.add(sh); S.objs.push(sh); });
     dice('arriba', false, ['¡DERRUMBE! ¡OJO ARRIBA!', '#ffd166']); sfx('riser', 0.4, 0.9);
   } else if (tipo === 'lanchaSuelta' && libres.length) { // se soltó la lancha del remolque y viene rodando de frente
-    const c = pick(libres); const o = crearObst('lanchaSuelta'); o.position.set(CARRILES[c], 0, z0); o.rotation.y = Math.PI; o.userData.vz = 9; scene.add(o); S.objs.push(o); marcas(c, [-40, -52, -64]);
+    const c = pick(libres); const o = crearObst('lanchaSuelta'); o.position.set(CARRILES[c], 0, z0); o.rotation.y = Math.PI; o.userData.vz = 13; scene.add(o); S.objs.push(o); marcas(c, [-40, -52, -64]);
     dice('lancha', false, ['¡SE SOLTÓ LA LANCHA! ¡ESTO NO ES UN RÍO!', '#ffd166']); sfx('swish', 0.6, 0.6);
   } else if (tipo === 'gallinas') { // estampida de gallinas (se brincan)
     for (let i = 0; i < 3; i++) { const z = -95 - i * 9; if ([0, 1, 2].some(c => carrilEnPlat(c, z))) continue; const o = crearObst('gallina'); o.position.set(rnd(-CARRIL, CARRIL), 0, z); scene.add(o); S.objs.push(o); }
@@ -842,8 +848,20 @@ function cortarCohete() {
   if (!(S.pow.cohete > 0)) return; S.pow.cohete = 0; mochila.visible = false; S.invul = Math.max(S.invul, 1.2); S.salto = true; S.vy = 0;
   pendientes.length = 0; S.objs = S.objs.filter(o => { if (o.userData.tipo === 'billete' && o.position.y > 6) { liberar(o); return false; } return true; }); pintarPows();
 }
+// Daniel: la mochila NO se quita apenas se ve el puente / ovni / V/F; se acaba sola unos metros antes
+// de la animación (y los billetes del aire que quedarían después se quitan).
+function limitarCohete(metros, margen = 25) {
+  if (!(S.pow.cohete > 0)) return;
+  const t = Math.max(0.05, (metros - margen) / Math.max(8, S.vel)); if (t >= S.pow.cohete) return;
+  S.pow.cohete = t; const zc = -(metros - margen);
+  const fuera = o => o.userData.tipo === 'billete' && o.position.y > 6 && o.position.z < zc;
+  for (let i = pendientes.length - 1; i >= 0; i--) if (fuera(pendientes[i])) { liberar(pendientes[i]); pendientes.splice(i, 1); }
+  S.objs = S.objs.filter(o => { if (fuera(o)) { liberar(o); return false; } return true; });
+}
+// metros hasta la siguiente zona de evento (puente / ovni / salida del mar); Infinity si no hay cerca
+function distEvento(max = 700) { for (let a = 0; a <= max; a += 10) if (nivelAdelante(a) === null) return a + 60; return Infinity; }
 function empezarQuiz() {
-  cortarCohete();
+  limitarCohete(135, 30);
   const i = S.quizCola.shift(); if (i === undefined) { S.quizCola = shuffle(QUIZ.map((_, k) => k)); return; }
   const q = QUIZ[i]; const g = puertasQuiz(); g.position.set(0, agua() ? 0.3 : 0, -135); scene.add(g);
   // despeja TODO lo que viene para que pienses tranquilo (los billetes se quedan)
@@ -875,15 +893,17 @@ function perderVida(choque = true, quiz = false) {
   pintarHud();
 }
 function activarPower(p) {
-  if (p === 'cohete' && (S.quiz || nivelAdelante(S.vel * POWERS.cohete.dur + 60) === null)) p = 'iman';
+  // lo que agarras es lo que te toca (antes el cohete se cambiaba por lentes si venía un evento)
   const P2 = POWERS[p]; aviso(P2.aviso, P2.col); SND.power(); sfx('shimmer', 0.7, 0.9);
   dice('pw_' + p); // Croco dice algo del power-up (si está contando un dato, el dato manda y no dice nada)
   if (p === 'cebolla') { if (S.vidas < 3) S.vidas++; else ganar(30); pintarHud(); return; }
   if (p === 'chaleco') { S.escudo = true; pintarPows(); return; }
   S.pow[p] = P2.dur;
   if (p === 'cohete') { // camino de billetes en el aire
-    S.salto = true; S.vy = 0; S.agacha = 0; mochila.visible = true; SND.cohete(P2.dur); let c = S.carril;
-    const largo = S.vel * (P2.dur - 0.6); // filas de billetes pegaditos; cada tanto la fila se pasa al carril de al lado (hay que moverse para agarrarlos todos)
+    const ev = Math.min(distEvento(), S.quiz && !S.quiz.hecho ? -S.quiz.g.position.z + 5 : Infinity); // si viene un evento, dura menos
+    if (ev < Infinity) S.pow.cohete = Math.min(P2.dur, Math.max(1.5, (ev - 25) / Math.max(8, S.vel)));
+    S.salto = true; S.vy = 0; S.agacha = 0; mochila.visible = true; SND.cohete(S.pow.cohete); let c = S.carril;
+    const largo = S.vel * (S.pow.cohete - 0.6); // filas de billetes pegaditos; cada tanto la fila se pasa al carril de al lado (hay que moverse para agarrarlos todos)
     let tramo = 6 + Math.floor(Math.random() * 4); for (let d = 14; d < largo; d += 1.7) { if (--tramo < 0) { c = c === 1 ? pick([0, 2]) : 1; tramo = 6 + Math.floor(Math.random() * 4); d += 3.4; if (d >= largo) break; } const b = billete(); b.position.set(CARRILES[c], 8.2, -d); scene.add(b); pendientes.push(b); }
   }
   pintarPows();
@@ -918,7 +938,7 @@ function reiniciarSpawns(f = -45) { limpiarObjs(); limpiarProps(true); S.sigFila
 
 // ---------------- eventos: el puente y el perro en moto acuática ----------------
 function ponerPuente() {
-  cortarCohete();
+  limitarCohete(NIV[PANTANO].largo - S.dNivel, 40); // ya en el piso antes de que se abra el puente
   const p = puenteLevadizo(); p.position.set(0, 0, -(NIV[PANTANO].largo - S.dNivel)); scene.add(p); S.puente = p;
   S.objs = S.objs.filter(o => { if ((esObst(o) || o.userData.tipo === 'dato') && o.position.z < p.position.z + 25) { liberar(o); return false; } return true; });
 }
@@ -1246,7 +1266,7 @@ function paso(dt) {
   if (jugando && !S.evento) {
     S.dNivel += avance; const N = NIV[S.nivel];
     if (conSiguiente(S.nivel) && S.dNivel >= N.largo) { S.dNivel -= N.largo; if (avanzarRuta()) aviso('¡OTRA VUELTA A LEONIDA, EN OTRO ORDEN!', '#ffd166'); }
-    if (S.nivel === KALAGA && S.dNivel >= N.largo - 160) cortarCohete();
+    if (S.nivel === KALAGA && S.dNivel >= N.largo - 200) limitarCohete(N.largo - 30 - S.dNivel);
     if (S.nivel === KALAGA && S.dNivel >= N.largo - 30) empezarOvni();
     if (S.nivel === PANTANO && !S.puente && N.largo - S.dNivel < 150) ponerPuente();
     if (S.nivel === MAR && S.dNivel >= N.largo) empezarSubida();
@@ -1276,7 +1296,7 @@ function paso(dt) {
   { const viejos = S.actores; S.actores = []; const vivos = viejos.filter(a => { const ok = a.upd(dt, avance); if (!ok) { liberar(a.o); if (a.extra) liberar(a.extra); } return ok; }); S.actores = vivos.concat(S.actores); }
   if (jugando && !S.evento) {
     S.sigFila += avance; S.sigDato += avance;
-    let hueco = Math.max(S.vel * 0.45, 19 - 6 * Math.min(1, presion())); if (agua()) hueco = Math.max(24, hueco * 1.7);
+    let hueco = Math.max(S.vel * 0.45, 18 - 5 * Math.min(1, presion())); if (agua()) hueco = Math.max(22, hueco * 1.5);
     if (!S.quiz) { let nuevo = false; while (S.sigFila > -150) { ponerFila(S.sigFila); S.sigFila -= hueco; nuevo = true; } if (nuevo) asegurarSalida(); }
     else S.sigFila = Math.min(S.sigFila, -150);
     if (S.sigDato > -150 && !S.quiz && !S.fact && !datoSonando() && !S.datoPend.length && nivelAdelante(150) !== null) { ponerDato(S.sigDato); S.sigDato -= 120 + Math.random() * 60; }
@@ -1447,5 +1467,5 @@ function start(d) {
   document.body.classList.add('listo');
 }
 document.fonts?.load?.('80px Pricedown').finally(() => { window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {}); });
-window.__croco = { AU, finPartida, terminarIntro, empezarOvni, mover, brincar, agachar, bloqueos, renderer, S, save: () => save, plataforma, crearObst, CARRILES, billete, powerUp, limpiarObjs, poner: (o, x, z, y = 0) => { o.position.set(x, y, z); scene.add(o); S.objs.push(o); return o; }, paso, render: () => renderer.render(scene, camera), empezarQuiz, activarPower, imprevisto, vidaFondo, ponerPuente, empezarSubida, abrirTienda, NIV, celebrarCompleto, scene, camera,
+window.__croco = { AU, activarPower, NIV, finPartida, terminarIntro, empezarOvni, mover, brincar, agachar, bloqueos, renderer, S, save: () => save, plataforma, crearObst, CARRILES, billete, powerUp, limpiarObjs, poner: (o, x, z, y = 0) => { o.position.set(x, y, z); scene.add(o); S.objs.push(o); return o; }, paso, render: () => renderer.render(scene, camera), empezarQuiz, activarPower, imprevisto, vidaFondo, ponerPuente, empezarSubida, abrirTienda, NIV, celebrarCompleto, scene, camera,
   ponerSkin: (id) => { ponerSkin(id); S.verSkin = id; }, tocarDato: () => { const o = tarjetaDato(); o.position.set(S.x, 1.4, 0); scene.add(o); tocarDato(o); } };
