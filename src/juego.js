@@ -345,7 +345,7 @@ function ponerFila(z) {
   }
   const libresPlat = [0, 1, 2].filter(c => !carrilEnPlat(c, z));
   // 2) obstáculo que se mueve (patinador, tiburón) o motociclista que viene de frente
-  if (N.mov && Math.random() < (N.agua ? 0.06 + dif * 0.05 : 0.12 + dif * 0.12)) {
+  if (N.mov && Math.random() < (N.agua ? 0.06 + dif * 0.05 : 0.12 + dif * 0.12) + Math.min(0.12, Math.max(0, presion() - 1) * 0.04)) { // y más motos / carros / animales
     if (N.mov === 'moto') { const ok = carrilesLibres(z, z + 80).filter(c => libresPlat.includes(c)); if (ok.length) { const c = pick(ok); const o = crearObst('moto'); o.position.set(CARRILES[c], base, z); scene.add(o); S.objs.push(o); S.ultAbs[c] = absFila(z); const otra = libresPlat.filter(k => k !== c); if (otra.length) ponerBilletes(pick(otra), z, 5, 1.0 + base); return; } }
     else { const lib = [0, 1, 2].filter(c => !carrilEnPlat(c, z)); if (lib.length === 3) { if (N.mov === 'gallina' && !S.gallinaVista) { S.gallinaVista = true; setTimeout(() => { dice('gallina', false, ['¡GALLINA, QUÍTATE!', '#ffd166']); }, 1500); } if (N.mov === 'oso' && !S.osoVisto) { S.osoVisto = true; setTimeout(() => { dice('oso', false, ['¡UN OSO! TRANQUILO, QUE NO TRAIGO MIEL', '#ffd166']); }, 1800); } const cm = pick(lib); const o = crearObst(N.mov); o.position.set(CARRILES[cm], N.mov === 'tiburon' ? base * 0.5 : base, z); scene.add(o); S.objs.push(o); S.ultAbs[cm] = absFila(z); return; } }
   }
@@ -1302,7 +1302,7 @@ function paso(dt) {
     if (S.sigDato > -150 && !S.quiz && !S.fact && !datoSonando() && !S.datoPend.length && nivelAdelante(150) !== null) { ponerDato(S.sigDato); S.sigDato -= 120 + Math.random() * 60; }
     else if (S.sigDato > -150) S.sigDato = -150;
     S.sigImp -= dt; S.sigVida -= dt;
-    if (S.sigImp <= 0) { if (!S.quiz && nivelAdelante(150) !== null && S.dNivel > 40) { const antes = new Set(S.objs); imprevisto(); S.objs.forEach(o => { if (!antes.has(o)) o.userData.imp = true; }); asegurarSalida(); } S.sigImp = rnd(8, 13) - dificultad() * 3 - Math.min(2, Math.max(0, presion() - 1)) + (agua() ? 6 : 0); }
+    if (S.sigImp <= 0) { if (!S.quiz && nivelAdelante(150) !== null && S.dNivel > 40) { const antes = new Set(S.objs); imprevisto(); S.objs.forEach(o => { if (!antes.has(o)) o.userData.imp = true; }); asegurarSalida(); } S.sigImp = rnd(8, 13) / Math.min(2.8, 1 + 0.6 * presion()) + (agua() ? 5 : 0); } // Daniel: más imprevistos conforme sube la dificultad (8-13 s al inicio → ~3-5 s al tope)
     if (S.sigVida <= 0) { vidaFondo(); S.sigVida = rnd(3, 6); }
     // el puente: se abre cuando te acercas y caes al hueco
     if (S.puente) {
