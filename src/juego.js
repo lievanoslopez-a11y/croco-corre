@@ -71,9 +71,25 @@ function revivirAudio() {
   try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) {}
   if (!AU.revivir || !(parado || ES_IOS)) { if (!parado) AU.revivir = false; return; }
   AU.revivir = false;
+  if (ES_IOS) { renacerAudio(); return; }
   const m = AU.music; if (!m || !m.buffer) return;
   try { m.stop(); } catch (e) {}
   const n = fuenteMusica(m.buffer, m.jefe); n.start(0, n.loopStart); AU.music = n;
+}
+// iPhone (Daniel, 24 dic: al salir de Safari y volver se quedaba todo mudo): el audio viejo de iOS a veces ya no saca
+// sonido aunque diga que sí. Se cierra y se arma uno nuevo (dentro del toque), con los sonidos ya descargados.
+function renacerAudio() {
+  const viejo = AU.ctx; const jefe = !!(AU.music && AU.music.jefe);
+  try { AU.music && AU.music.stop(); } catch (e) {} try { AU.voz && AU.voz.stop(); } catch (e) {}
+  if (AU.intro) { try { AU.intro.s.stop(); AU.intro.m && AU.intro.m.stop(); } catch (e) {} AU.intro = null; }
+  AU.music = null; AU.voz = null; AU.vozFin = 0; AU.ctx = null;
+  try { viejo && viejo.close && viejo.close().catch(() => {}); } catch (e) {}
+  audioInit(); const c = AU.ctx; if (!c) return;
+  try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) {}
+  if (c.state !== 'running') c.resume().catch(() => {});
+  if (AU.mute) { AU.mGain.gain.value = 0; AU.vGain.gain.value = 0; AU.sGain.gain.value = 0; }
+  if (agua()) musicaAgua(true);
+  if (jefe && S.jefe) musicaJefe(true);
 }
 function audioInit() {
   if (AU.ctx) { revivirAudio(); return; }
@@ -1289,6 +1305,7 @@ function togglePausa() { if (S.modo !== 'juego') return; S.pausa = !S.pausa; ui.
 function enSegundoPlano(oculto) {
   if (oculto) { AU.revivir = true; if (S.modo === 'juego' && !S.pausa) togglePausa(); if (AU.ctx && AU.ctx.state === 'running') AU.ctx.suspend(); }
   else if (AU.ctx && !(S.modo === 'juego' && S.pausa)) AU.ctx.resume(); // en juego sigue en pausa hasta que toques
+  if (!oculto && ES_IOS && AU.ctx && S.modo !== 'juego' && document.body.classList.contains('listo')) pedirToque(); // en el menú: un toque para regresar el sonido
 }
 document.addEventListener('visibilitychange', () => enSegundoPlano(document.hidden));
 window.addEventListener('pagehide', () => enSegundoPlano(true));
@@ -1691,7 +1708,23 @@ function arrancar(d) {
   window.claude?.hot?.snapshot?.(() => ({ ...save }));
   try { calentar(); } catch (e) {}
   ponerProps(-170); requestAnimationFrame(frame);
-  document.body.classList.add('listo');
+  pantallaEntrar();
+}
+// Daniel (24 dic): que la música y Croco suenen desde que entras. El iPhone (y casi todos los navegadores) NO dejan
+// sonar nada hasta que tocas la pantalla, así que al terminar de cargar sale "¡TOCA PA' ENTRAR!": ese toque prende
+// el sonido y al quitarse la pantalla ya suena la música y Croco explica el juego. Si el navegador sí deja, entra directo.
+function pedirToque() {
+  const c = $('carga'), bt = $('bEntrar'); if (!c || c.classList.contains('entrar')) return;
+  bt.textContent = '¡TOCA PA\' SEGUIR!'; document.body.classList.remove('listo'); c.classList.add('entrar');
+  const ok = () => { c.removeEventListener('click', ok); c.removeEventListener('touchend', ok); revivirAudio(); if (S.modo === 'menu') musicaMenu(); c.classList.remove('entrar'); document.body.classList.add('listo'); };
+  c.addEventListener('click', ok); c.addEventListener('touchend', ok, { passive: true });
+}
+function pantallaEntrar() {
+  const c = $('carga'); let ya = false;
+  const entrar = () => { if (ya) return; ya = true; audioInit(); revivirAudio(); if (S.modo === 'menu') { musicaMenu(); if (!explicoMenu) explicarMenu(350); } c.classList.remove('entrar'); document.body.classList.add('listo'); };
+  try { audioInit(); } catch (e) {}
+  if (AU.ctx && AU.ctx.state === 'running') { entrar(); return; }
+  c.classList.add('entrar'); c.addEventListener('click', entrar); c.addEventListener('touchend', entrar, { passive: true });
 }
 // la letra se espera máximo 2.5 s (antes se esperaba para siempre y en red lenta se quedaba en DATAZO)
 { let ya = false; const go = () => { if (ya) return; ya = true; window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {}); };
