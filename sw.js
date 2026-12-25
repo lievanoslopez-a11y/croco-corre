@@ -1,7 +1,7 @@
 // Croco Corre: funciona sin internet después de la primera vez.
 // HTML y código: primero internet (para que siempre llegue la versión nueva), si no hay, lo guardado.
 // Audio, imágenes y fuentes: primero lo guardado (son pesados y no cambian de nombre seguido).
-const V = 'croco-20261225023128';
+const V = 'croco-20261225024655';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(['./', './index.html', './lib/three.module.min.js', './manifest.webmanifest']))); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
