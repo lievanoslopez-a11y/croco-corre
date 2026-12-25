@@ -250,7 +250,9 @@ const dEf = () => S.vuelta === 1 || S.dist0 === undefined ? S.dist : S.ef0 + (S.
 // Al llegar a otro lugar (perro / ovni) hay un respiro de ~400 m.
 const VEL_MAX = 34;
 const presion = () => {
-  const x = S.dist; let R = 0.7 * x / 3200 + 0.3 * (Math.exp(x / 1600) - 1) / (Math.E * Math.E - 1); // Daniel: los primeros 2 km un poco más de reto
+  const x = S.dist; const f = d => 0.7 * d / 3200 + 0.3 * (Math.exp(d / 1600) - 1) / (Math.E * Math.E - 1); // Daniel: los primeros 2 km un poco más de reto
+  // Daniel (24 dic): los primeros 2 km quedan igual; después sube más despacio (antes a los 4 km ya era muy difícil)
+  let R = x <= 2000 ? f(x) : f(2000) + (x - 2000) * 0.000193 * (1 + (x - 2000) / 8000);
   if (S.vuelta > 1 && S.dist0 !== undefined) R *= Math.min(1, 0.8 + (S.dist - S.dist0) / 2000);
   return R;
 };
@@ -686,7 +688,7 @@ function nuevaPartida(otraVez = false) {
   TOP.empezar(); limpiarAtrapa();
   limpiarObjs(); limpiarProps(true); if (S.puente) { liberar(S.puente); S.puente = null; } if (jet) { liberar(jet); jet = null; } if (platillo) { liberar(platillo); platillo = null; }
   if (S.verSkin !== save.skin) { ponerSkin(save.skin); S.verSkin = save.skin; }
-  Object.assign(S, { modo: 'juego', dist: 0, vel: 15, billetes: 0, vidas: 3, carril: 1, x: 0, y: 0, vy: 0, salto: false, agacha: 0, invul: 0, golpe: 0, pow: {}, escudo: false, sigFila: -40, sigProp: 10, sigDato: -70,
+  Object.assign(S, { modo: 'juego', dev: false, dist: 0, vel: 15, billetes: 0, vidas: 3, carril: 1, x: 0, y: 0, vy: 0, salto: false, agacha: 0, invul: 0, golpe: 0, pow: {}, escudo: false, sigFila: -40, sigProp: 10, sigDato: -70,
     datosPartida: 0, nuevosPartida: 0, aciertos: 0, quiz: null, contDatos: 0, fact: null, factHasta: 0, pausa: false, nivel: 0, dNivel: 0, vuelta: 1, evento: null, nivelVisto: -1, sigImp: 4.5, sigVida: 1, avionHecha: false, platCool: 2, z: 0, golpeCam: 0, osoVisto: false, gallinaVista: false, celebrado: false, ef0: 0, dist0: undefined, datoPend: [] });
   empezarRuta(); S.llegada = null; S.camPiso = 0; limpiarJefe(); S.finJefe = 0; S.jefeIdx = 0; S.pulpoAqui = false;
   S.cola = colaDatos(); if (!S.quizCola.length) S.quizCola = shuffle(QUIZ.map((_, i) => i));
@@ -699,13 +701,13 @@ function nuevaPartida(otraVez = false) {
   sfx('whoosh', 0.7);
 }
 function finPartida() {
-  S.modo = 'fin'; S.evento = null; callarse(); ritmoMusica(1); limpiarJefe(); empezarAtrapa(); const pts = puntos(); const record = pts > save.mejor; if (record) save.mejor = pts;
-  save.cartera += S.billetes; guardar(); mochila.visible = false; burbuja.visible = false; musicaAgua(false); quitarSub();
+  S.modo = 'fin'; S.evento = null; callarse(); ritmoMusica(1); limpiarJefe(); empezarAtrapa(); const pts = puntos(); const record = !S.dev && pts > save.mejor; if (record) save.mejor = pts;
+  if (!S.dev) save.cartera += S.billetes; // en modo developer no cuenta (ni récord, ni billetes, ni TOP) guardar(); mochila.visible = false; burbuja.visible = false; musicaAgua(false); quitarSub();
   $('oPts').textContent = pts; $('oDist').textContent = Math.floor(S.dist) + ' m'; $('oBill').textContent = S.billetes; $('oDatos').textContent = S.datosPartida; $('oNuevos').textContent = S.nuevosPartida; $('oAc').textContent = S.aciertos;
   $('oCartera').textContent = fmt(save.cartera);
   const b = skinBarata();
   $('oTip').textContent = b ? (save.cartera >= b.precio ? `¡Ya te alcanza para "${b.nombre}" en la tienda!` : `Te faltan ${fmt(b.precio - save.cartera)} para "${b.nombre}"`) : '¡Ya tienes todas las skins!';
-  const oT = $('oTop'); oT.textContent = ''; oT.classList.add('oculto'); TOP.guardar(S.dist).then(p => { if (p && S.modo === 'fin') { oT.textContent = `Vas en el puesto #${p.toLocaleString('es-MX')} del TOP`; oT.classList.remove('oculto'); } });
+  const oT = $('oTop'); oT.textContent = ''; oT.classList.add('oculto'); (S.dev ? Promise.resolve(null) : TOP.guardar(S.dist)).then(p => { if (p && S.modo === 'fin') { oT.textContent = `Vas en el puesto #${p.toLocaleString('es-MX')} del TOP`; oT.classList.remove('oculto'); } });
   $('oRec').style.display = record ? '' : 'none'; $('oTitulo').textContent = record ? '¡NUEVO RÉCORD!' : '¡TE ESTRELLASTE!';
   const A = S.atrapa; if (A) setTimeout(() => ui.hud.classList.add('oculto'), 400);
   setTimeout(() => { ui.hud.classList.add('oculto'); ui.over.classList.remove('oculto'); ui.card.classList.remove('ve'); ui.quiz.classList.remove('ve'); }, A ? 4300 : 2400);
@@ -916,6 +918,7 @@ const ganar = (n) => { S.billetes += n * (S.pow.x2 > 0 ? 2 : 1); };
 // ---------------- vidas, power-ups ----------------
 function perderVida(choque = true, quiz = false) {
   if (window.__dios) return;
+  if (S.dev && save.devInf) { if (S.invul > 0 && !quiz) return; S.invul = 1.6; S.golpe = 1; flash('rgba(255,62,165,.45)'); SND.golpe(); sfx('impact', 1); return; } // developer: te pega pero no pierdes vida
   if (S.invul > 0 && !quiz) return;
   if (S.escudo && !quiz) { S.escudo = false; burbuja.visible = false; S.invul = 1.3; dice('chaleco', true, ['¡EL CHALECO! NI ME TOCÓ', '#6aa8ff']); sfx('stamp', 0.8); flash('rgba(106,168,255,.4)'); pintarPows(); return; }
   S.vidas--; S.invul = 1.6; S.golpe = 1; try { navigator.vibrate && navigator.vibrate(120); } catch (e) {} flash('rgba(255,62,165,.45)'); SND.golpe(); sfx('impact', 1); sfx('boing', 0.6);
@@ -1077,7 +1080,7 @@ function evento(dt) {
 // al acabar CUALQUIER jefe); el pulpo sale en el agua si ya pasó JEFE_AGUA m desde el último jefe.
 // Antes de cada uno: ¡DANGER! (alarma), luego entra con la tarjeta tutorial rápida (como el V/F).
 // Se vencen al 3er golpe; si fallas 3 oportunidades seguidas o se acerca un evento, se va sin premio.
-const JEFE_CADA = 1200, JEFE_PRIMERO = 1500, JEFE_AGUA = 700, ZJ = -48, ORDEN_JEFES = ['cangrejo', 'bigfoot', 'ovni'];
+const JEFE_CADA = 1700, JEFE_PRIMERO = 2000, JEFE_AGUA = 1200 /* Daniel (24 dic): 500 m más entre jefes */, ZJ = -48, ORDEN_JEFES = ['cangrejo', 'bigfoot', 'ovni'];
 const MODELO_JEFE = { cangrejo: cangrejoJefe, bigfoot: bigfootJefe, ovni: ovniJefe, pulpo: pulpoJefe };
 function revisarJefe() {
   if (S.jefe || S.quiz || S.evento) return;
@@ -1115,8 +1118,8 @@ function lanzarAtaque() {
     else { const cs = carrilesAtaque(2); cs.forEach(c => ponJ('gelatina', c, z)); J.anim = 'escupe'; tono({ f0: 300, f1: 900, dur: 0.25, tipo: 'sine', vol: 0.2 }); }
   } else if (J.id === 'pulpo') {
     const r = Math.random();
-    if (r < 0.5) { const c = pick([0, 1, 2]); J.tx = CARRILES[c]; ponJ('tentaculo', c, z - 2); const m = marcaPeligro(); m.position.set(CARRILES[c], J.base, z + 14); scene.add(m); S.objs.push(m); J.anim = 'tentazo'; sfx('whoosh', 0.6, 0.5); }
-    else { const cs = carrilesAtaque(2); cs.forEach(c => ponJ('erizo', c, z)); J.anim = 'escupe'; SND.burbujas(); if (r > 0.82 && !J.tintaHecha) { J.tintaHecha = true; setTimeout(() => { if (S.jefe === J) { tinta(true); setTimeout(() => tinta(false), 900); } }, 350); } }
+    if (r < 0.5 && !J.golpe) { empezarTentazo(J); }
+    else { const cs = carrilesAtaque(2); cs.forEach(c => ponJ('erizo', c, z)); J.anim = 'escupe'; SND.burbujas(); if (r > 0.75 && (J.tintas || 0) < 2) { J.tintas = (J.tintas || 0) + 1; setTimeout(() => { if (S.jefe === J) { tinta(true); sfx('pop', 0.9, 0.55); SND.burbujas(); } }, 350); } }
   }
   J.animT = 0; asegurarSalida();
 }
@@ -1135,16 +1138,52 @@ function golpeJefe() {
   J.fase = 'dolor'; J.t = 0; J.opp = null;
 }
 function fallaJefe() { const J = S.jefe; J.u.blanco.visible = false; J.opp = null; J.fallas++; J.fase = 'regresa'; J.t = 0; if (J.fallas >= 3) { J.fase = 'huye'; J.t = 0; } }
+// TENTAZO del pulpo (Daniel, 24 dic): se acerca, alza el tentáculo bien alto y lo deja caer en un carril.
+// Aviso: marcas rojas en el carril ~1 s antes. Te salvas cambiándote de carril (o brincando cuando ya está tirado).
+function empezarTentazo(J) {
+  const c = S.carril !== undefined && Math.random() < 0.7 ? S.carril : pick([0, 1, 2]); // casi siempre a donde estás
+  const marcas = [-3, -9, -15].map(z => { const m = marcaPeligro(); m.scale.setScalar(1.3); J.g.add(m); return { m, z }; });
+  J.golpe = { c, t: 0, marcas, pego: false }; J.tx = CARRILES[c]; J.u.latigo.visible = true; J.u.latigo.rotation.x = -0.2;
+  sfx('whoosh', 0.6, 0.45); tono({ f0: 180, f1: 90, dur: 0.5, tipo: 'sawtooth', vol: 0.08 });
+}
+function pasoTentazo(J, dt) {
+  const G = J.golpe, g = J.g, u = J.u, L = u.latigo, sc = g.scale.x;
+  if (J.fase !== 'pelea') { G.marcas.forEach(({ m }) => g.remove(m)); L.visible = false; u.cabeza.rotation.x = 0; J.golpe = null; return; }
+  const t = (G.t += dt);
+  const zCerca = -18;
+  // 1) se acerca (0-0.55)  2) alza el tentáculo y lo sacude (hasta 0.95)  3) ¡PUM! (0.95-1.07)  4) tirado (hasta 1.5)  5) lo levanta y regresa
+  if (t < 0.55) g.position.z = lerp(g.position.z, zCerca, 1 - Math.exp(-dt * 9));
+  else if (t > 1.55) g.position.z = lerp(g.position.z, ZJ, 1 - Math.exp(-dt * 4));
+  else g.position.z = zCerca;
+  g.position.x = lerp(g.position.x, CARRILES[G.c] - 1.3 * sc, 1 - Math.exp(-dt * 10)); // el tentáculo sale de su lado derecho y cae justo en el carril
+  let th, curl;
+  if (t < 0.6) { const k = ease(t / 0.6); th = lerp(-0.2, -1.05, k); curl = -0.15 * k; }
+  else if (t < 0.95) { th = -1.05 + Math.sin(t * 40) * 0.04; curl = -0.15 + Math.sin(t * 25) * 0.035; }
+  else if (t < 1.07) { const k = (t - 0.95) / 0.12; th = lerp(-1.05, 0.08, k * k); curl = lerp(-0.15, 0.06, Math.sin(k * Math.PI / 2)) * (1 - k * k) ; }
+  else if (t < 1.5) { th = 0.08 + Math.max(0, 0.12 - (t - 1.07)) * Math.sin(t * 50) * 0.5; curl = 0; }
+  else { const k = ease(Math.min(1, (t - 1.5) / 0.55)); th = lerp(0.08, -0.5, k); curl = -0.06 * k; }
+  L.rotation.x = th; u.lsegs.forEach((sg, k) => { sg.rotation.x = k ? curl : 0; sg.rotation.y = t < 0.95 ? Math.sin(t * 7 - k * 0.9) * 0.16 * Math.min(1, t / 0.3) : t > 1.5 ? Math.sin(t * 6 - k * 0.9) * 0.08 : 0; });
+  u.cabeza.rotation.x = t > 0.95 && t < 1.3 ? 0.25 : t < 0.95 ? -0.15 * Math.min(1, t / 0.6) : 0;
+  // marcas rojas en el piso del carril (quietas en el mundo aunque el pulpo se mueva)
+  const vis = t < 1.5, bl = 0.55 + Math.abs(Math.sin(t * 14)) * 0.45;
+  G.marcas.forEach(({ m, z }) => { m.visible = vis; m.position.set(1.3, (J.base - g.position.y) / sc, (z - g.position.z) / sc); m.children[0].material.opacity = bl; });
+  const enCarril = Math.abs(S.x - CARRILES[G.c]) < 1.25;
+  if (t >= 1.07 && t - dt < 1.07) { sfx('impact', 1, 0.45); sfx('stamp', 0.7, 0.6); SND.burbujas(); S.golpeCam = 0.9; flash('rgba(176,71,154,.25)');
+    if (enCarril && S.y < 3.2) { G.pego = true; perderVida(); } }
+  else if (t > 1.07 && t < 1.5 && enCarril && S.y < 1.2 && !G.pego) { G.pego = true; perderVida(); }
+  if (t > 2.15) { G.marcas.forEach(({ m }) => { g.remove(m); }); L.visible = false; u.cabeza.rotation.x = 0; J.golpe = null; }
+}
 function pasoJefe(dt, avance) {
   const J = S.jefe; if (!J) return; const g = J.g, u = J.u; J.t += dt; J.animT += dt;
   if (S.evento) { limpiarJefe(); return; }
+  if (J.golpe) pasoTentazo(J, dt);
   if (J.fase !== 'huye' && J.fase !== 'derrota' && distEvento() < 130) { J.fase = 'huye'; J.t = 0; } // viene el puente / el ovni / la salida del mar
   const pelea = J.fase === 'pelea' || J.fase === 'regresa';
   if (J.fase === 'peligro') { if (J.t > 1.7) { peligro(null, false); mostrarJefe(J.id, 3); J.fase = 'entra'; J.t = 0; sfx('riser', 0.6); if (habla() && AU.vozClave === 'e_j_danger') diceLuego('j_' + J.id, 120, 4); else dice('j_' + J.id, true); } }
   else if (J.fase === 'entra') { g.position.z = lerp(-190, ZJ, ease(Math.min(1, J.t / 2.2))); if (J.t > 3.6) quitarTuto(); if (J.t > 2.2 && J.t - dt <= 2.2) { J.fase = 'pelea'; J.t = 0; J.cola = J.id === 'pulpo' ? 2 : 3; J.sig = 1.3; } }
   else if (J.fase === 'pelea') {
-    g.position.z = lerp(g.position.z, ZJ, 1 - Math.exp(-dt * 3)); if (J.t > 1.4) quitarTuto();
-    J.sig -= dt; if (J.sig <= 0) { if (J.cola > 0) { lanzarAtaque(); J.cola--; J.sig = Math.max(0.7, 1.3 - (3 - J.vida) * 0.25) * (J.id === 'pulpo' ? 1.1 : 1); } else abrirOportunidad(); }
+    if (!J.golpe) g.position.z = lerp(g.position.z, ZJ, 1 - Math.exp(-dt * 3)); if (J.t > 1.4) quitarTuto();
+    if (!J.golpe) J.sig -= dt; if (J.sig <= 0) { if (J.cola > 0) { lanzarAtaque(); J.cola--; J.sig = Math.max(0.7, 1.3 - (3 - J.vida) * 0.25) * (J.id === 'pulpo' ? 1.1 : 1); } else abrirOportunidad(); }
   } else if (J.fase === 'regresa') {
     g.position.z = lerp(g.position.z, ZJ, 1 - Math.exp(-dt * 3.5)); g.position.y = lerp(g.position.y, J.base + (J.id === 'ovni' ? 5 : 0), 1 - Math.exp(-dt * 4)); u.blanco.visible = false;
     if (J.t > 1.1) { J.fase = 'pelea'; J.t = 0; J.cola = (J.id === 'pulpo' ? 2 : 3) + (3 - J.vida); J.sig = 0.5; J.anim = null; }
@@ -1647,5 +1686,46 @@ function start(d) {
   document.body.classList.add('listo');
 }
 document.fonts?.load?.('80px Pricedown').finally(() => { window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {}); });
-window.__croco = { AU, empezarJefe, scene_: () => scene, camera, modoMundo, reiniciarSpawns, activarPower, NIV, finPartida, terminarIntro, empezarOvni, mover, brincar, agachar, bloqueos, renderer, S, save: () => save, plataforma, crearObst, CARRILES, billete, powerUp, limpiarObjs, poner: (o, x, z, y = 0) => { o.position.set(x, y, z); scene.add(o); S.objs.push(o); return o; }, paso, render: () => renderer.render(scene, camera), empezarQuiz, activarPower, imprevisto, vidaFondo, ponerPuente, empezarSubida, abrirTienda, NIV, celebrarCompleto, scene, camera,
+// ---------------- MODO DEVELOPER (Daniel, 24 dic) ----------------
+// Se abre tocando 5 veces el logo del menú. Por ahora sirve para probar los jefes.
+// Lo que juegas en modo developer no cuenta: ni récord, ni billetes, ni TOP.
+(() => {
+  document.head.insertAdjacentHTML('beforeend', `<style>
+#bDev{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:10px;z-index:30;font:16px Anton,Impact;letter-spacing:.06em;background:#111;color:#7df9c4;border:2px solid #7df9c4;border-radius:10px;padding:6px 12px}
+#devP{position:fixed;inset:0;z-index:60;background:rgba(10,4,20,.82);display:grid;place-items:center;padding:20px}
+#devP .caja{background:#1b0d2e;border:3px solid #7df9c4;border-radius:20px;padding:18px;width:min(360px,100%);display:grid;gap:10px;color:#fff;font-family:system-ui,sans-serif}
+#devP h2{margin:0;font:30px Anton,Impact;color:#7df9c4;letter-spacing:.05em;text-align:center}
+#devP p{margin:0;font-size:13px;opacity:.8;text-align:center}
+#devP .jf{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#devP .jf button{font:20px Anton,Impact;letter-spacing:.03em;border-radius:14px;min-height:64px;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.4)}
+#devP label{display:flex;gap:10px;align-items:center;font-size:16px;justify-content:center}
+#devP label input{width:22px;height:22px}
+#devP .cerrar{display:block;width:100%;background:#fff;color:#2A0A4A;font:20px Anton,Impact;letter-spacing:.05em;border-radius:12px;min-height:50px}
+#devP .apagar{background:none;color:#ff8ab8;font-size:13px;text-decoration:underline}
+#devTag{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 8px);left:10px;z-index:25;font:13px Anton,Impact;letter-spacing:.1em;color:#7df9c4;background:rgba(0,0,0,.55);padding:3px 10px;border-radius:8px;pointer-events:none}
+</style>`);
+  document.body.insertAdjacentHTML('beforeend', `<button id="bDev" class="oculto">DEV</button><div id="devTag" class="oculto">MODO DEVELOPER</div>
+<div id="devP" class="oculto"><div class="caja"><h2>MODO DEVELOPER</h2><p>Prueba un jefe. Aquí no cuenta para el récord, los billetes ni el TOP.</p>
+<div class="jf"><button data-j="cangrejo" style="background:#e4572e">CANGREJO</button><button data-j="bigfoot" style="background:#7a4a2a">BIGFOOT</button><button data-j="ovni" style="background:#2fb36b">ALIEN</button><button data-j="pulpo" style="background:#b0479a">PULPO</button></div>
+<label><input type="checkbox" id="devInf"> Vidas infinitas</label>
+<button class="cerrar" id="devCerrar">CERRAR</button><button class="apagar" id="devApagar">Quitar el botón DEV</button></div></div>`);
+  const bDev = $('bDev'), P = $('devP'), tag = $('devTag');
+  const pinta = () => { bDev.classList.toggle('oculto', !(save.dev && S.modo === 'menu')); tag.classList.toggle('oculto', !(S.dev && S.modo === 'juego')); };
+  setInterval(pinta, 400);
+  let toques = [], logo = document.querySelector('#menu .logo');
+  if (logo) logo.addEventListener('click', () => { const t = performance.now(); toques = toques.filter(x => t - x < 2500); toques.push(t); if (toques.length >= 5) { toques = []; save.dev = true; guardar(); pinta(); P.classList.remove('oculto'); sfx('shimmer', 0.8); } });
+  bDev.onclick = () => { audioInit(); $('devInf').checked = !!save.devInf; P.classList.remove('oculto'); };
+  $('devCerrar').onclick = () => P.classList.add('oculto');
+  $('devApagar').onclick = () => { save.dev = false; guardar(); P.classList.add('oculto'); pinta(); };
+  $('devInf').onchange = e => { save.devInf = e.target.checked; guardar(); };
+  P.querySelectorAll('[data-j]').forEach(b => b.onclick = () => {
+    const id = b.dataset.j; P.classList.add('oculto'); audioInit(); nuevaPartida(); if (S.modo !== 'juego') return;
+    S.dev = true; const run = S.partidaId;
+    setTimeout(() => { terminarIntro(true); const r = S.partidaId; S.finJefe = S.dist;
+      if (id === 'pulpo') { entrarAgua(); setTimeout(() => { if (S.modo === 'juego' && S.partidaId === r && !S.jefe) empezarJefe('pulpo'); }, 2200); }
+      else setTimeout(() => { if (S.modo === 'juego' && S.partidaId === r && !S.jefe) { S.jefeIdx = ORDEN_JEFES.indexOf(id); empezarJefe(id); } }, 1200);
+      void run; }, 60);
+  });
+})();
+window.__croco = { tentazo: () => S.jefe && empezarTentazo(S.jefe), tinta, AU, empezarJefe, scene_: () => scene, camera, modoMundo, reiniciarSpawns, activarPower, NIV, finPartida, terminarIntro, empezarOvni, mover, brincar, agachar, bloqueos, renderer, S, save: () => save, plataforma, crearObst, CARRILES, billete, powerUp, limpiarObjs, poner: (o, x, z, y = 0) => { o.position.set(x, y, z); scene.add(o); S.objs.push(o); return o; }, paso, render: () => renderer.render(scene, camera), empezarQuiz, activarPower, imprevisto, vidaFondo, ponerPuente, empezarSubida, abrirTienda, NIV, celebrarCompleto, scene, camera,
   ponerSkin: (id) => { ponerSkin(id); S.verSkin = id; }, tocarDato: () => { const o = tarjetaDato(); o.position.set(S.x, 1.4, 0); scene.add(o); tocarDato(o); } };

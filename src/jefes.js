@@ -116,9 +116,15 @@ export function pulpoJefe() {
     for (let k = 0; k < 5; k++) { const s = grupo(padre, k ? [0, -0.75, 0] : [0, 0, 0]); add(s, cil(0.34 - k * 0.055, 0.28 - k * 0.05, 0.8, 7), k % 2 ? morC : mor, [0, -0.38, 0]); if (k > 0) add(s, esf(0.09, 5, 4), ventosa, [0, -0.38, 0.24 - k * 0.03]); segs.push(s); padre = s; }
     tent.push({ raiz, segs, fase: i * 0.8 });
   }
+  // tentáculo grandote del tentazo: se alza y cae sobre el carril de Croco (escondido hasta que lo usa)
+  const latigo = grupo(g, [1.3, 1.5, 1.3]); latigo.visible = false; const lsegs = [];
+  { let padre = latigo; for (let k = 0; k < 9; k++) { const sg = grupo(padre, k ? [0, 0, 2.2] : [0, 0, 0]); const r0 = 0.62 - k * 0.05, r1 = 0.62 - (k + 1) * 0.05;
+      add(sg, cil(r1, r0, 2.3, 9), k % 2 ? morC : mor, [0, 0, 1.1], [Math.PI / 2, 0, 0]);
+      for (let v = 0; v < 2; v++) add(sg, esf(0.16 - k * 0.01, 6, 4), ventosa, [0, -r0 * 0.8, 0.5 + v * 1.1]);
+      lsegs.push(sg); padre = sg; } }
   const blanco = add(g, new THREE.RingGeometry(1.0, 1.4, 24), new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }), [0, 6.6, 0], [-Math.PI / 2, 0, 0]);
   blanco.visible = false;
-  g.userData = { jefe: 'pulpo', cabeza, tent, blanco };
+  g.userData = { jefe: 'pulpo', cabeza, tent, blanco, latigo, lsegs };
   g.scale.setScalar(0.9);
   return g;
 }
@@ -213,8 +219,13 @@ const css = `
 #jDanger b{display:inline-block;font:54px Pricedown,Impact;letter-spacing:.06em;color:#ff2d55;background:#22202c;padding:0 22px;border-radius:12px;text-shadow:0 0 14px rgba(255,45,85,.8)}
 #jDanger small{display:block;width:max-content;margin:4px auto 0;font:16px Anton,Impact;letter-spacing:.14em;color:#fff;background:#22202c;padding:2px 12px;border-radius:8px}
 @keyframes jParp{50%{filter:brightness(1.5)}}
-#jTinta{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .25s;background:radial-gradient(circle at 50% 60%,rgba(20,6,30,.55),rgba(20,6,30,.96) 70%)}
-#jTinta.on{opacity:1;transition:opacity .08s}
+#jTinta{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+#jTinta .gota{position:absolute;transform-origin:50% 50%;animation:gPop .32s cubic-bezier(.2,1.6,.4,1) both;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+#jTinta .gota.va{animation:gVa .7s ease-in forwards}
+#jTinta .gota .esc{transform-box:fill-box;transform-origin:50% 0;animation:gEsc 2.6s ease-in both}
+@keyframes gPop{0%{transform:scale(.15) rotate(var(--r));opacity:.2}100%{transform:scale(1) rotate(var(--r));opacity:1}}
+@keyframes gEsc{0%{transform:scaleY(.05)}100%{transform:scaleY(1)}}
+@keyframes gVa{0%{opacity:1;transform:scale(1) rotate(var(--r)) translateY(0)}100%{opacity:0;transform:scale(1.04) rotate(var(--r)) translateY(40px)}}
 `;
 let ui = null;
 function armar() {
@@ -240,5 +251,28 @@ export function pintarVida(vida, duele) {
   const u = armar(); u.pips.innerHTML = [0, 1, 2].map(i => `<i class="${i < vida ? '' : 'no'}"></i>`).join('');
   if (duele) { u.bar.classList.remove('duele'); void u.bar.offsetWidth; u.bar.classList.add('duele'); }
 }
-export function quitarJefeUI() { if (!ui) return; ui.bar.classList.remove('ve'); ui.tuto.classList.remove('ve'); ui.tinta.classList.remove('on'); ui.danger.classList.remove('on'); }
-export function tinta(on) { armar().tinta.classList.toggle('on', on); }
+export function quitarJefeUI() { if (!ui) return; ui.bar.classList.remove('ve'); ui.tuto.classList.remove('ve'); ui.tinta.innerHTML = ''; ui.danger.classList.remove('on'); }
+// tinta del pulpo: manchas de tinta embarradas en la pantalla que escurren y se van solas (estilo calamar de los juegos de carreras)
+function manchaSVG(rnd) {
+  const n = 14, pts = [];
+  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, r = 70 + rnd() * 26 + (i % 3 === 0 ? 14 : 0); pts.push([100 + Math.cos(a) * r, 100 + Math.sin(a) * r * 0.92]); }
+  let d = `M${((pts[0][0] + pts[n - 1][0]) / 2).toFixed(1)},${((pts[0][1] + pts[n - 1][1]) / 2).toFixed(1)}`;
+  for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; d += ` Q${p[0].toFixed(1)},${p[1].toFixed(1)} ${((p[0] + q[0]) / 2).toFixed(1)},${((p[1] + q[1]) / 2).toFixed(1)}`; }
+  let gotas = '', esc = '';
+  for (let i = 0; i < 6; i++) { const a = rnd() * Math.PI * 2, r = 108 + rnd() * 30, rr = 5 + rnd() * 11; gotas += `<circle cx="${(100 + Math.cos(a) * r).toFixed(1)}" cy="${(100 + Math.sin(a) * r).toFixed(1)}" r="${rr.toFixed(1)}"/>`; }
+  for (let i = 0; i < 4; i++) { const x = 45 + rnd() * 110, w = 9 + rnd() * 9, h = 50 + rnd() * 110; esc += `<rect class="esc" x="${(x - w / 2).toFixed(1)}" y="150" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${(w / 2).toFixed(1)}" style="animation-delay:${(0.15 + rnd() * 0.3).toFixed(2)}s"/>`; }
+  return `<svg viewBox="-40 -40 280 400" width="100%" height="100%"><defs><radialGradient id="tg" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#3a1550"/><stop offset=".55" stop-color="#160822"/><stop offset="1" stop-color="#07020c"/></radialGradient></defs>
+<g fill="url(#tg)"><path d="${d} Z"/>${gotas}${esc}</g>
+<ellipse cx="72" cy="62" rx="26" ry="13" fill="#fff" opacity=".22" transform="rotate(-25 72 62)"/><ellipse cx="58" cy="82" rx="6" ry="4" fill="#fff" opacity=".18"/></svg>`;
+}
+let _tintaT = 0;
+export function tinta(on) {
+  const el = armar().tinta; clearTimeout(_tintaT);
+  if (!on) { el.querySelectorAll('.gota').forEach(g => g.classList.add('va')); _tintaT = setTimeout(() => { el.innerHTML = ''; }, 750); return; }
+  el.innerHTML = ''; let seed = Math.random() * 1000; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  const W = innerWidth, H = innerHeight, sitios = [[0.5, 0.42, 1.05], [0.2, 0.25, 0.62], [0.82, 0.6, 0.7], [0.3, 0.72, 0.5], [0.78, 0.18, 0.45]];
+  sitios.forEach(([x, y, k], i) => { const tam = Math.min(W, H) * 0.95 * k, g = document.createElement('div'); g.className = 'gota';
+    g.style.cssText = `left:${x * W - tam / 2}px;top:${y * H - tam * 0.55}px;width:${tam}px;height:${tam * 1.43}px;--r:${(rnd() * 40 - 20).toFixed(0)}deg;animation-delay:${i * 0.07}s`;
+    g.innerHTML = manchaSVG(rnd); el.appendChild(g); });
+  _tintaT = setTimeout(() => tinta(false), 2600); // se va sola
+}
