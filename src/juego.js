@@ -320,7 +320,7 @@ function limpiarProps(all = false) { S.props = S.props.filter(o => { if (all || 
 // ---------------- obstáculos y filas ----------------
 const VIEJOS = new Set(['cono', 'barrera', 'flamenco', 'patrulla', 'valla', 'caiman']);
 const crearObst = (t) => VIEJOS.has(t) ? obstaculo(t) : obstaculo2(t);
-const NO_OBST = new Set(['billete', 'dato', 'power', 'lentes', 'quiz', 'marca', 'puente', 'sombraCae', 'panal', 'rampaJ', 'respiradero']);
+const NO_OBST = new Set(['billete', 'dato', 'power', 'lentes', 'quiz', 'marca', 'puente', 'sombraCae', 'panal', 'rampaJ', 'respiradero', 'choqueVis', 'bolaJ']);
 const esObst = (o) => { const t = o.userData.tipo; return !!t && !NO_OBST.has(t); };
 function plats() { return S.objs.filter(o => o.userData.tipo === 'plat'); }
 function carrilEnPlat(c, z) { return plats().some(p => Math.abs(p.position.x - CARRILES[c]) < 0.5 && z < p.position.z + p.userData.R + 3 && z > p.position.z - p.userData.L - 3); }
@@ -534,8 +534,8 @@ function explotar(x, z, fuerte) {
   S.actores.push({ o: car, extra: ex, upd(dt, av) {
     t += dt; car.position.z += av; ex.position.z = car.position.z;
     if (t > 0.6 && !ex.visible) { ex.visible = true; SND.explosion(); if (fuerte) { S.golpeCam = 1; flash('rgba(255,154,60,.4)'); } car.rotation.z = 0.5; car.position.y = 1.2; }
-    if (ex.visible) { const k = t - 0.6; const u = ex.userData; u.bola.scale.setScalar(1 + k * 7); u.bola.material.opacity = Math.max(0, 0.95 - k * 1.3); u.humo.scale.setScalar(1 + k * 5); u.humo.material.opacity = Math.min(0.55, k) * Math.max(0, 1 - k / 2.5); u.humo.position.y = k * 2; u.luz.intensity = Math.max(0, 30 - k * 40); car.position.y = Math.max(0, 1.2 - k * 3); }
-    if (car.position.z > 25 || t > 5) return false; return true; } });
+    if (ex.visible) { const k = t - 0.6; const u = ex.userData; u.bola.scale.setScalar(1 + k * 7); u.bola.material.opacity = Math.max(0, 0.95 - k * 1.3); u.humo.scale.setScalar(1 + k * 5); u.humo.material.opacity = Math.min(0.55, k) * Math.max(0, 1 - k / 2.5); u.humo.position.y = k * 2; luzBum.on(ex.position.x, ex.position.z, Math.max(0, 30 - k * 40)); car.position.y = Math.max(0, 1.2 - k * 3); }
+    if (car.position.z > 25 || t > 5) { luzBum.off(); return false; } return true; } });
 }
 
 // ---------------- vida de fondo ----------------
@@ -743,6 +743,9 @@ const puntos = () => Math.floor(S.dist) + S.billetes * 5 + S.aciertos * 250 + S.
 // mamá con la chancla, la poli o un oso. La música de entrada va subiendo y en el golpe arranca el juego.
 const INTRO = { HIT: 5.5, MUSICA: 1.15 }; // HIT: arranca el juego; MUSICA: segundos después arranca la música del juego
 const lucesIntro = [new THREE.PointLight('#ff2a2a', 0, 14, 1.6), new THREE.PointLight('#2f6bff', 0, 14, 1.6)]; lucesIntro.forEach(l => scene.add(l));
+// las explosiones usan una de esas luces (en juego están apagadas): una luz NUEVA en la escena hace que se recompilen
+// los materiales y daba un micro lagazo en el pantano (Daniel, 24 dic)
+const luzBum = { on(x, z, i) { const l = lucesIntro[0]; if (S.evento && S.evento.tipo === 'intro') return; l.color.set('#ff9a3c'); l.distance = 30; l.position.set(x, 3, z); l.intensity = i; }, off() { const l = lucesIntro[0]; l.intensity = 0; l.color.set('#ff2a2a'); l.distance = 14; } };
 let perseg = null; // { tipo, o, partes... }
 const MAMA_OPTS = { extra: 'mama', gorra: -1, lentes: -1, camisa: 0, short: 0, tenis: 4, pelo: 0, cadenas: false, accesorios: false, piel: '#5f9a6a', pielD: '#467a52', pielL: '#a8d8b4' };
 let mamaModelo = null;
@@ -771,13 +774,24 @@ function empezarIntro(otraVez) {
     if (AU.intro) { try { AU.intro.s.stop(); AU.intro.m && AU.intro.m.stop(); } catch (e) {} AU.intro = null; }
     // la intro va subiendo; en el golpe entra la canción de persecución en el "uno" (con el reloj del audio, sin desfase)
     cargarBuf('musica', 'audio/musica_persecucion.mp3');
-    cargarBuf('intro', 'audio/musica_intro.mp3').then(b => { const bm = AU.bufs.musica;
-      if (!b || S.evento !== E) return; const c = AU.ctx, t0 = c.currentTime + 0.03, hit = t0 + MUS.HIT_A;
-      const s = c.createBufferSource(); s.buffer = b; const g = c.createGain(); g.gain.value = AU.mute ? 0 : 0.85; s.connect(g); g.connect(AU.master); s.start(t0, des(b));
+    cargarBuf('intro', 'audio/musica_intro.mp3').then(b => { if (b && S.evento === E) tocarIntro(E, b, Math.min(E.t, 4)); }); }
+}
+// la música de la intro desde el segundo "desde" (0 = principio; al saltar lo del celular brinca hacia adelante)
+function tocarIntro(E, b, desde) { const bm = AU.bufs.musica;
+      const c = AU.ctx, t0 = c.currentTime + 0.03 - desde, hit = t0 + MUS.HIT_A;
+      const s = c.createBufferSource(); s.buffer = b; const g = c.createGain(); g.gain.value = AU.mute ? 0 : 0.85; s.connect(g); g.connect(AU.master); s.start(t0 + desde, des(b) + desde);
       g.gain.setTargetAtTime(0, hit + 0.3, 0.18); // la cola de la intro se va y se queda el bajo de la canción
       let m = null; if (bm) { m = fuenteMusica(bm); m.start(hit, des(bm)); AU.music = m;
         const G = AU.mGain.gain; G.cancelScheduledValues(c.currentTime); G.setTargetAtTime(0, c.currentTime, 0.08); G.setValueAtTime(AU.mute ? 0 : 1.0, hit); G.setTargetAtTime(AU.mute ? 0 : MV.base, hit + 1.4, 0.9); }
-      AU.intro = { s, g, m, hit }; }); }
+      AU.intro = { s, g, m, hit, b };
+}
+// Daniel (24 dic): al tocar solo se salta lo del celular que se cae; lo del perseguidor (quién es y cómo se queja) se queda
+const FIN_CELU = 1.85;
+function saltarCelular(E) {
+  if (E.t >= FIN_CELU - 0.05 || E.saltoCel) return; E.saltoCel = true; E.t = FIN_CELU;
+  const I = AU.intro; if (!AU.ctx || !I) return;
+  try { I.s.stop(); } catch (e) {} try { I.m && I.m.stop(); } catch (e) {} if (AU.music === I.m) AU.music = null;
+  tocarIntro(E, I.b, FIN_CELU);
 }
 async function musicaDesdeCero() { // la canción de persecución arranca desde el "uno"
   if (!AU.ctx) return; const run = S.partidaId; const b = await cargarBuf('musica', 'audio/musica_persecucion.mp3'); if (run !== S.partidaId || S.modo !== 'juego') return;
@@ -1132,15 +1146,17 @@ function lanzarAtaque() {
     if (Math.random() < 0.65) { const cs = carrilesAtaque(2); J.tx = CARRILES[cs[0]]; cs.forEach(c => ponJ('onda', c, z, { vz: 6.5 + rabia * 2.5 })); J.anim = 'tenazazo'; sfx('impact', 0.6, 0.6); S.golpeCam = 0.35; }
     else { const c = pick([0, 1, 2]); J.tx = CARRILES[c]; ponJ('burbuja', c, z, { vz: 4 + rabia }); J.anim = 'escupe'; SND.burbujas(); }
   } else if (J.id === 'bigfoot') {
-    if (Math.random() < 0.55) { const cs = carrilesAtaque(2); J.tx = CARRILES[cs[0]]; cs.forEach(c => { const o = crearObst('tronco'); o.position.set(CARRILES[c], 0, z); o.userData.vz = 7.5 + rabia * 2.5; o.userData.rueda = true; scene.add(o); S.objs.push(o); }); J.anim = 'avienta'; sfx('whoosh', 0.6, 0.7); }
+    if (Math.random() < 0.55) { const cs = carrilesAtaque(2); J.tx = CARRILES[cs[0]]; cs.forEach(c => ponJ('troncoJ', c, z, { vz: 7.5 + rabia * 2.5 })); J.anim = 'avienta'; sfx('whoosh', 0.6, 0.7); }
     else { const cs = carrilesAtaque(2); cs.forEach((c, i) => { const zz = -62 - i * 10; const o = crearObst('roca'); o.position.set(CARRILES[c], 14, zz); o.userData.cae = true; o.userData.activo = false; scene.add(o); S.objs.push(o); const sh = sombraCaida(); sh.position.set(CARRILES[c], 0.06, zz); sh.userData = { tipo: 'sombraCae', due: o }; scene.add(sh); S.objs.push(sh); }); J.anim = 'grita'; sfx('impact', 0.5, 0.5); S.golpeCam = 0.5; }
   } else if (J.id === 'ovni') {
-    if (Math.random() < 0.6) { const cs = carrilesAtaque(2); J.tx = CARRILES[cs[0]]; cs.forEach(c => { ponJ('rayo', c, z - 6); const m = marcaPeligro(); m.position.set(CARRILES[c], 0, z + 14); scene.add(m); S.objs.push(m); }); J.anim = 'rayo'; tono({ f0: 1400, f1: 300, dur: 0.6, tipo: 'sawtooth', vol: 0.12 }); }
+    const r = Math.random();
+    if (r > 0.62 && !J.disparo) { J.disparo = { t: 0 }; J.anim = 'carga'; tono({ f0: 200, f1: 1200, dur: 0.5, tipo: 'sine', vol: 0.12 }); } // Daniel: dispara al piso y la onda de choque te pega
+    else if (r < 0.4) { const cs = carrilesAtaque(2); J.tx = CARRILES[cs[0]]; cs.forEach(c => { ponJ('rayo', c, z - 6); const m = marcaPeligro(); m.position.set(CARRILES[c], 0, z + 14); scene.add(m); S.objs.push(m); }); J.anim = 'rayo'; tono({ f0: 1400, f1: 300, dur: 0.6, tipo: 'sawtooth', vol: 0.12 }); }
     else { const cs = carrilesAtaque(2); cs.forEach(c => ponJ('gelatina', c, z)); J.anim = 'escupe'; tono({ f0: 300, f1: 900, dur: 0.25, tipo: 'sine', vol: 0.2 }); }
   } else if (J.id === 'pulpo') {
     const r = Math.random();
     if (r < 0.5 && !J.golpe) { empezarTentazo(J); }
-    else { const cs = carrilesAtaque(2); cs.forEach(c => ponJ('erizo', c, z)); J.anim = 'escupe'; SND.burbujas(); if (r > 0.75 && (J.tintas || 0) < 2) { J.tintas = (J.tintas || 0) + 1; setTimeout(() => { if (S.jefe === J) { tinta(true); sfx('pop', 0.9, 0.55); SND.burbujas(); } }, 350); } }
+    else { const cs = carrilesAtaque(2); cs.forEach(c => ponJ('erizo', c, z)); J.anim = 'escupe'; SND.burbujas(); if (r > 0.75 && (J.tintas || 0) < 2) { J.tintas = (J.tintas || 0) + 1; tirarTinta(J); } }
   }
   J.animT = 0; asegurarSalida();
 }
@@ -1159,8 +1175,34 @@ function golpeJefe() {
   J.fase = 'dolor'; J.t = 0; J.opp = null;
 }
 function fallaJefe() { const J = S.jefe; J.u.blanco.visible = false; J.opp = null; J.fallas++; J.fase = 'regresa'; J.t = 0; if (J.fallas >= 3) { J.fase = 'huye'; J.t = 0; } }
+// DISPARO AL PISO del alien (Daniel, 24 dic): carga, avienta una bola de energía al piso y sale una onda de choque
+// que cubre los 3 carriles y viaja hacia Croco: hay que brincarla.
+function pasoDisparo(J, dt) {
+  const D = J.disparo; const t = (D.t += dt); const g = J.g;
+  if (J.fase !== 'pelea' && J.fase !== 'regresa') { if (D.bola) { liberar(D.bola); } J.disparo = null; return; }
+  J.u.luces.children.forEach((l, i) => { if (l.material && l.material.emissiveIntensity !== undefined) l.material.emissiveIntensity = t < 0.5 ? 2.4 + Math.sin(t * 40 + i) * 1.5 : 2.4; });
+  if (t >= 0.5 && !D.bola) { D.bola = ataque('bolaJ'); D.p0 = g.position.clone().add(new THREE.Vector3(0, -0.8, 0)); D.zImp = -22; D.xImp = g.position.x; D.bola.position.copy(D.p0); scene.add(D.bola); sfx('whoosh', 0.7, 1.6); }
+  if (D.bola && t < 0.82) { const k = (t - 0.5) / 0.32; D.bola.position.set(lerp(D.p0.x, D.xImp, k), lerp(D.p0.y, J.base + 0.3, k * k), lerp(D.p0.z, D.zImp, k)); D.bola.rotation.y += dt * 10; }
+  if (t >= 0.82 && !D.pum) { D.pum = true; liberar(D.bola); D.bola = null; sfx('impact', 1, 0.5); sfx('stamp', 0.6, 0.5); S.golpeCam = 0.8; flash('rgba(125,255,176,.25)');
+    const vis = ataque('choque'); vis.position.set(D.xImp, J.base, D.zImp); scene.add(vis); S.objs.push(vis);
+    const rabia = 3 - J.vida, cols = [0, 1, 2].map(c => ponJ('choqueCol', c, D.zImp + 0.6, { vz: 9 + rabia * 2 }));
+    const u = vis.userData; u.anim = (o) => { const c = cols[1]; if (!c.parent) { scene.remove(o); u.tipo = 'x'; return; } const R = Math.max(0.6, c.position.z - o.position.z);
+      o.scale.set(R, 1, R); u.anillo.material.opacity = Math.max(0, 0.9 - R / 40); u.pared.material.opacity = Math.max(0, 0.4 - R / 70); u.piso.material.opacity = Math.max(0, 0.7 - R / 35); };
+    asegurarSalida(); }
+  if (t > 1.0) J.disparo = null;
+}
 // TENTAZO del pulpo (Daniel, 24 dic): se acerca, alza el tentáculo bien alto y lo deja caer en un carril.
 // Aviso: marcas rojas en el carril ~1 s antes. Te salvas cambiándote de carril (o brincando cuando ya está tirado).
+// Daniel: que se vea que el pulpo AVIENTA la tinta: sale una bola de tinta de su boca, vuela hacia la cámara y ahí se embarra
+function tirarTinta(J) {
+  const b = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: '#1a0a26', roughness: 0.25, metalness: 0.1, flatShading: true });
+  const bola = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 8), m); b.add(bola);
+  for (let k = 0; k < 5; k++) { const gt = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 5), m); gt.position.set(Math.cos(k * 1.3) * 0.9, Math.sin(k * 2.1) * 0.6, -0.6 - k * 0.35); b.add(gt); }
+  const p0 = J.g.position.clone().add(new THREE.Vector3(0, 2.6, 1.5)); b.position.copy(p0); scene.add(b); sfx('pop', 0.9, 0.5); SND.burbujas(); J.anim = 'escupe'; J.animT = 0;
+  let t = 0; S.actores.push({ o: b, upd(dt) { t += dt; const k = Math.min(1, t / 0.55), dst = camera.position;
+    b.position.set(lerp(p0.x, dst.x, k), lerp(p0.y, dst.y - 0.3, k) + Math.sin(k * Math.PI) * 1.6, lerp(p0.z, dst.z - 0.6, k)); b.rotation.x += dt * 8; b.scale.setScalar(1 + k * 0.6);
+    if (k >= 1) { if (S.jefe === J) { tinta(true); sfx('stamp', 0.7, 0.45); } return false; } return true; } });
+}
 function empezarTentazo(J) {
   const c = S.carril !== undefined && Math.random() < 0.7 ? S.carril : pick([0, 1, 2]); // casi siempre a donde estás
   const marcas = [-3, -9, -15].map(z => { const m = marcaPeligro(); m.scale.setScalar(1.3); J.g.add(m); return { m, z }; });
@@ -1198,6 +1240,7 @@ function pasoJefe(dt, avance) {
   const J = S.jefe; if (!J) return; const g = J.g, u = J.u; J.t += dt; J.animT += dt;
   if (S.evento) { limpiarJefe(); return; }
   if (J.golpe) pasoTentazo(J, dt);
+  if (J.disparo) pasoDisparo(J, dt);
   if (J.fase !== 'huye' && J.fase !== 'derrota' && distEvento() < 130) { J.fase = 'huye'; J.t = 0; } // viene el puente / el ovni / la salida del mar
   const pelea = J.fase === 'pelea' || J.fase === 'regresa';
   if (J.fase === 'peligro') { if (J.t > 1.7) { peligro(null, false); mostrarJefe(J.id, 3); J.fase = 'entra'; J.t = 0; sfx('riser', 0.6); if (habla() && AU.vozClave === 'e_j_danger') diceLuego('j_' + J.id, 120, 4); else dice('j_' + J.id, true); } }
@@ -1256,13 +1299,14 @@ function animJefe(J, dt) {
     if (a === 'tenazazo' && at < 0.6) { const k = Math.sin(Math.min(1, at / 0.6) * Math.PI); u.tR.brazo.rotation.x = -0.9 * k + 0.9 * (at > 0.3 ? k : 0); u.tL.brazo.rotation.x = -0.9 * k + 0.9 * (at > 0.3 ? k : 0); }
     if (atorado) { u.tR.brazo.rotation.x = 0.7; u.tL.brazo.rotation.x = -0.2; }
     u.ojos.forEach((o, k) => o.rotation.z = Math.sin(t * 4 + k * 2) * 0.25);
-    J.g.scale.setScalar(lerp(J.g.scale.x, atorado ? 0.78 : 1, 1 - Math.exp(-dt * 6)));
+    J.g.scale.setScalar(lerp(J.g.scale.x, atorado ? 0.78 : 1.4, 1 - Math.exp(-dt * 6)));
   } else if (J.id === 'bigfoot') {
     const p = Math.sin(t * 9); u.pL.rotation.x = p * 0.6; u.pR.rotation.x = -p * 0.6; u.torso.position.y = 1.7 + Math.abs(p) * 0.15;
     u.bL.rotation.x = -p * 0.5; u.bR.rotation.x = p * 0.5;
     if (a === 'avienta' && at < 0.7) { const k = Math.sin(Math.min(1, at / 0.7) * Math.PI); u.bR.rotation.x = -2.6 * k; u.bL.rotation.x = -2.6 * k; }
     if (a === 'grita' && at < 0.9) { u.bL.rotation.z = -1.2 * Math.sin(Math.min(1, at / 0.9) * Math.PI); u.bR.rotation.z = 1.2 * Math.sin(Math.min(1, at / 0.9) * Math.PI); u.boca.scale.y = 4; } else { u.bL.rotation.z = 0; u.bR.rotation.z = 0; u.boca.scale.y = J.fase === 'dolor' ? 4 : 1; }
     u.troncoMano.visible = !(a === 'avienta' && at > 0.35 && at < 1.4);
+    if (u.peste) u.peste.forEach((pf, i) => { const k = (t * 0.45 + i / u.peste.length) % 1; const sd = i % 2 ? 1 : -1; pf.position.set(sd * (2.3 + k * 1.2), 1.2 + k * 3.5, -0.6 + Math.sin(i * 2.2 + t) * 0.5); pf.scale.setScalar(0.5 + k * 1.3); }); // la peste del simio zorrillo
   } else if (J.id === 'ovni') {
     u.luces.rotation.y += dt * 3; u.plato.rotation.z = Math.sin(t * 2) * 0.06; if (J.fase !== 'opp') J.g.position.y += Math.sin(t * 2.4) * dt * 0.6;
     u.rayo.material.opacity = a === 'rayo' && at < 0.5 ? 0.45 * (1 - at / 0.5) : 0; u.cab.rotation.z = Math.sin(t * 3) * 0.12;
@@ -1286,14 +1330,14 @@ function brincar() {
 function agachar() { if (!activo() || S.pow.cohete > 0) return; S.agacha = 0.85; if (S.salto) S.vy = -20; sfx('swish', 0.45, 0.7); }
 window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
-  if (S.evento && S.evento.tipo === 'intro' && S.evento.t > 0.4) { terminarIntro(true); return; }
+  if (S.evento && S.evento.tipo === 'intro') { saltarCelular(S.evento); return; }
   if (S.modo === 'tienda') { if (k === 'arrowleft' || k === 'a') $('tIzq').click(); else if (k === 'arrowright' || k === 'd') $('tDer').click(); else if (k === 'escape') cerrarTienda(); return; }
   if (k === 'arrowleft' || k === 'a') mover(-1); else if (k === 'arrowright' || k === 'd') mover(1);
   else if (k === 'arrowup' || k === 'w' || k === ' ') { e.preventDefault(); if (S.modo === 'menu') { audioInit(); nuevaPartida(); } else brincar(); }
   else if (k === 'arrowdown' || k === 's') agachar(); else if (k === 'p' || k === 'escape') togglePausa();
 });
 let tStart = null;
-canvas.addEventListener('pointerdown', (e) => { tStart = { x: e.clientX, y: e.clientY, t: performance.now() }; audioInit(); if (S.evento && S.evento.tipo === 'intro' && S.evento.t > 0.4) { terminarIntro(true); tStart = null; } });
+canvas.addEventListener('pointerdown', (e) => { tStart = { x: e.clientX, y: e.clientY, t: performance.now() }; audioInit(); if (S.evento && S.evento.tipo === 'intro') { saltarCelular(S.evento); tStart = null; } });
 canvas.addEventListener('pointerup', (e) => {
   if (!tStart) return; const dx = e.clientX - tStart.x, dy = e.clientY - tStart.y; const d = Math.hypot(dx, dy);
   if (d < 24) { if (S.modo !== 'juego') return; const w = window.innerWidth; if (e.clientX < w * 0.33) mover(-1); else if (e.clientX > w * 0.67) mover(1); else brincar(); }
@@ -1599,7 +1643,8 @@ function paso(dt) {
     if (u.vx) { const nx = o.position.x + u.vx * dt; if (choqueLateral(o, nx)) u.vx *= -1; else o.position.x = nx; if (Math.abs(o.position.x) > CARRIL + 0.2) { u.vx *= -1; o.position.x = Math.sign(o.position.x) * (CARRIL + 0.2); } if (u.cuerpo) u.cuerpo.rotation.y = u.vx > 0 ? 0 : Math.PI; if (u.persona) { const m = u.persona.userData.miembros; const s = Math.sin(S.t * 8); m.pi.rotation.x = s * 0.5; m.pd.rotation.x = -s * 0.5; u.persona.rotation.y = u.vx > 0 ? Math.PI / 2 : -Math.PI / 2; } }
     if (u.corta !== undefined && z > -60) { o.position.x = lerp(o.position.x, u.corta, 1 - Math.exp(-dt * 2.5)); o.rotation.y = (u.corta - o.position.x) * 0.15; }
     if (u.bob) o.position.y = (u.y0 ?? 0) + Math.sin(S.t * 2 + o.id) * 0.35;
-    if (u.rueda) o.rotation.x += dt * 9; // tronco que avienta Bigfoot
+    if (u.rueda) (u.rueda.isObject3D ? u.rueda : o).rotation.x += dt * 9; // tronco que avienta el Skunk Ape
+    if (u.anim) u.anim(o, dt, S.t, S.jefe); // animación propia (ataques de jefes)
     if (u.patas) u.patas.forEach((pt, i) => pt.rotation.z = Math.sin(S.t * 7 + (i % 2 ? Math.PI : 0) + (i > 1 ? 1.2 : 0)) * 0.45);
     if (u.llama) { const f = 0.85 + Math.sin(S.t * 15 + o.id) * 0.12 + Math.sin(S.t * 23) * 0.06; u.llama.scale.set(1, f, 1); }
     if (u.cae && !u.activo && z > -32) { u.activo = true; sfx('whoosh', 0.6, 0.6); }
@@ -1716,15 +1761,15 @@ function arrancar(d) {
 function pedirToque() {
   const c = $('carga'), bt = $('bEntrar'); if (!c || c.classList.contains('entrar')) return;
   bt.textContent = '¡TOCA PA\' SEGUIR!'; document.body.classList.remove('listo'); c.classList.add('entrar');
-  const ok = () => { c.removeEventListener('click', ok); c.removeEventListener('touchend', ok); revivirAudio(); if (S.modo === 'menu') musicaMenu(); c.classList.remove('entrar'); document.body.classList.add('listo'); };
-  c.addEventListener('click', ok); c.addEventListener('touchend', ok, { passive: true });
+  const ok = e => { e.stopPropagation(); bt.removeEventListener('click', ok); revivirAudio(); if (S.modo === 'menu') musicaMenu(); c.classList.remove('entrar'); document.body.classList.add('listo'); };
+  bt.addEventListener('click', ok);
 }
 function pantallaEntrar() {
   const c = $('carga'); let ya = false;
   const entrar = () => { if (ya) return; ya = true; audioInit(); revivirAudio(); if (S.modo === 'menu') { musicaMenu(); if (!explicoMenu) explicarMenu(350); } c.classList.remove('entrar'); document.body.classList.add('listo'); };
   try { audioInit(); } catch (e) {}
   if (AU.ctx && AU.ctx.state === 'running') { entrar(); return; }
-  c.classList.add('entrar'); c.addEventListener('click', entrar); c.addEventListener('touchend', entrar, { passive: true });
+  c.classList.add('entrar'); $('bEntrar').addEventListener('click', e => { e.stopPropagation(); entrar(); });
 }
 // la letra se espera máximo 2.5 s (antes se esperaba para siempre y en red lenta se quedaba en DATAZO)
 { let ya = false; const go = () => { if (ya) return; ya = true; window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {}); };
@@ -1749,7 +1794,7 @@ function pantallaEntrar() {
 </style>`);
   document.body.insertAdjacentHTML('beforeend', `<button id="bDev" class="oculto">DEV</button><div id="devTag" class="oculto">MODO DEVELOPER</div>
 <div id="devP" class="oculto"><div class="caja"><h2>MODO DEVELOPER</h2><p>Prueba un jefe. Aquí no cuenta para el récord, los billetes ni el TOP.</p>
-<div class="jf"><button data-j="cangrejo" style="background:#e4572e">CANGREJO</button><button data-j="bigfoot" style="background:#7a4a2a">BIGFOOT</button><button data-j="ovni" style="background:#2fb36b">ALIEN</button><button data-j="pulpo" style="background:#b0479a">PULPO</button></div>
+<div class="jf"><button data-j="cangrejo" style="background:#e4572e">CANGREJO</button><button data-j="bigfoot" style="background:#5b7a2a">SKUNK APE</button><button data-j="ovni" style="background:#2fb36b">ALIEN</button><button data-j="pulpo" style="background:#b0479a">PULPO</button></div>
 <label><input type="checkbox" id="devInf"> Vidas infinitas</label>
 <button class="cerrar" id="devCerrar">CERRAR</button><button class="apagar" id="devApagar">Quitar el botón DEV</button></div></div>`);
   const bDev = $('bDev'), P = $('devP'), tag = $('devTag');
@@ -1770,5 +1815,5 @@ function pantallaEntrar() {
       void run; }, 60);
   });
 })();
-window.__croco = { tentazo: () => S.jefe && empezarTentazo(S.jefe), tinta, AU, empezarJefe, scene_: () => scene, camera, modoMundo, reiniciarSpawns, activarPower, NIV, finPartida, terminarIntro, empezarOvni, mover, brincar, agachar, bloqueos, renderer, S, save: () => save, plataforma, crearObst, CARRILES, billete, powerUp, limpiarObjs, poner: (o, x, z, y = 0) => { o.position.set(x, y, z); scene.add(o); S.objs.push(o); return o; }, paso, render: () => renderer.render(scene, camera), empezarQuiz, activarPower, imprevisto, vidaFondo, ponerPuente, empezarSubida, abrirTienda, NIV, celebrarCompleto, scene, camera,
+window.__croco = { explotar: (x, z) => explotar(x, z, true), tentazo: () => S.jefe && empezarTentazo(S.jefe), tirarTinta: () => S.jefe && tirarTinta(S.jefe), tinta, AU, empezarJefe, scene_: () => scene, camera, modoMundo, reiniciarSpawns, activarPower, NIV, finPartida, terminarIntro, empezarOvni, mover, brincar, agachar, bloqueos, renderer, S, save: () => save, plataforma, crearObst, CARRILES, billete, powerUp, limpiarObjs, poner: (o, x, z, y = 0) => { o.position.set(x, y, z); scene.add(o); S.objs.push(o); return o; }, paso, render: () => renderer.render(scene, camera), empezarQuiz, activarPower, imprevisto, vidaFondo, ponerPuente, empezarSubida, abrirTienda, NIV, celebrarCompleto, scene, camera,
   ponerSkin: (id) => { ponerSkin(id); S.verSkin = id; }, tocarDato: () => { const o = tarjetaDato(); o.position.set(S.x, 1.4, 0); scene.add(o); tocarDato(o); } };

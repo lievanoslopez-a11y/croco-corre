@@ -1,4 +1,4 @@
-// JEFES (Daniel, 23 dic): cangrejo gigante, Bigfoot, alien en ovni y pulpo gigante (agua).
+// JEFES (Daniel, 23 dic): cangrejo gigante, Skunk Ape (el "Bigfoot"; en el código sigue como 'bigfoot'), alien en ovni y pulpo gigante (agua).
 // Aquí van los modelos, los ataques y la parte de pantalla (barra de vida + tarjeta tutorial).
 // La lógica de la pelea vive en juego.js (pasoJefe).
 import * as THREE from 'three';
@@ -53,29 +53,55 @@ export function cangrejoJefe() {
   return g;
 }
 
-// ---------- BIGFOOT ----------
+// ---------- SKUNK APE (el "Bigfoot" de Leonida, el simio zorrillo de los pantanos) ----------
+// Daniel (24 dic): en GTA 6 no se llama Bigfoot; diseño nuevo: greñudo, jorobado, brazos largos y una peste verde encima.
 export function bigfootJefe() {
-  const g = new THREE.Group(); const pelo = M('#6b4528'), peloO = M('#4a2e1a'), cara = M('#b98a64');
-  const pierna = (x) => { const p = grupo(g, [x, 1.7, 0]); add(p, B(0.8, 1.8, 0.85), pelo, [0, -0.85, 0]); add(p, B(0.95, 0.35, 1.3), peloO, [0, -1.6, 0.2]); return p; };
-  const pL = pierna(-0.6), pR = pierna(0.6);
+  const g = new THREE.Group(); const pelo = M('#5b4a2c'), peloO = M('#3d3019'), peloC = M('#7a6440'), cara = M('#a98a66'), unas = M('#2a2218');
+  const pierna = (x) => { const p = grupo(g, [x, 1.5, -0.1]); add(p, esf(0.62, 8, 6), pelo, [0, -0.45, 0], [0, 0, 0], [1, 1.3, 1]); add(p, B(0.7, 0.9, 0.7), peloO, [0, -1.0, 0]);
+    add(p, B(1.0, 0.32, 1.45), cara, [0, -1.36, 0.25]); for (let k = -1; k <= 1; k++) add(p, B(0.22, 0.2, 0.28), unas, [k * 0.3, -1.36, 1.0]); return p; };
+  const pL = pierna(-0.75), pR = pierna(0.75);
   const torso = grupo(g, [0, 1.7, 0]);
-  add(torso, B(2.4, 2.4, 1.4), pelo, [0, 1.25, 0]); add(torso, B(1.7, 1.4, 0.2), M('#8a6040'), [0, 1.3, 0.72]); // pecho
-  for (let i = 0; i < 8; i++) add(torso, new THREE.ConeGeometry(0.2, 0.55, 4), peloO, [-1.2 + (i % 4) * 0.8, 0.2 + Math.floor(i / 4) * 2.3, 0.55], [Math.PI, 0, 0]); // greñas
-  const cabeza = grupo(torso, [0, 2.85, 0.1]);
-  add(cabeza, B(1.3, 1.25, 1.2), pelo, [0, 0.4, 0]); add(cabeza, B(1.05, 0.85, 0.2), cara, [0, 0.3, 0.6]);
-  add(cabeza, B(1.15, 0.22, 0.3), peloO, [0, 0.72, 0.62]); // ceja
-  ojo(cabeza, [-0.27, 0.45, 0.72], 0.13); ojo(cabeza, [0.27, 0.45, 0.72], 0.13);
-  add(cabeza, B(0.28, 0.22, 0.2), M('#7a4e34'), [0, 0.2, 0.78]); // nariz
-  const boca = add(cabeza, B(0.55, 0.12, 0.08), NEG, [0, -0.02, 0.72]);
-  const brazo = (x) => { const b = grupo(torso, [x, 2.2, 0]); add(b, B(0.7, 2.4, 0.7), pelo, [0, -1.1, 0]); add(b, B(0.8, 0.6, 0.8), cara, [0, -2.45, 0.05]); return b; };
-  const bL = brazo(-1.55), bR = brazo(1.55);
+  const cuerpo = grupo(torso, [0, 1.3, 0], [0.32, 0, 0]); // jorobado hacia adelante
+  add(cuerpo, esf(1.5, 12, 9), pelo, [0, 0, 0], [0, 0, 0], [1.15, 1.2, 0.95]);
+  add(cuerpo, esf(1.0, 10, 8), peloC, [0, -0.15, 0.85], [0, 0, 0], [1.05, 1.05, 0.45]); // panza
+  // greñas: mechones que cuelgan por todo el cuerpo (se ve peludo de lejos)
+  for (let i = 0; i < 34; i++) { const a = (i / 34) * Math.PI * 2 * 3.1, y = 0.9 - (i / 34) * 2.0, r = 1.55 * Math.sqrt(Math.max(0.15, 1 - y * y / 2.2));
+    const c = add(cuerpo, new THREE.ConeGeometry(0.2, 0.7, 4), i % 3 ? peloO : pelo, [Math.cos(a) * r, y, Math.sin(a) * r * 0.85], [Math.PI, 0, 0]); c.rotation.z = Math.cos(a) * 0.3; }
+  const cabeza = grupo(torso, [0, 2.75, 0.75]);
+  add(cabeza, esf(0.8, 10, 8), pelo, [0, 0.3, 0], [0, 0, 0], [1, 1.05, 0.95]); add(cabeza, new THREE.ConeGeometry(0.55, 0.8, 6), peloO, [0, 1.05, -0.1], [-0.25, 0, 0]); // copete
+  add(cabeza, esf(0.6, 10, 8), cara, [0, 0.15, 0.45], [0, 0, 0], [1, 0.9, 0.6]);
+  add(cabeza, B(1.25, 0.28, 0.4), peloO, [0, 0.55, 0.62], [0.2, 0, 0]); // ceja enojada
+  ojo(cabeza, [-0.27, 0.36, 0.78], 0.13); ojo(cabeza, [0.27, 0.36, 0.78], 0.13);
+  add(cabeza, B(0.42, 0.26, 0.25), M('#6e4e36'), [0, 0.12, 0.88]); // narizota
+  const boca = grupo(cabeza, [0, -0.15, 0.82]); add(boca, B(0.62, 0.16, 0.1), NEG, [0, 0, 0]);
+  for (let k = 0; k < 4; k++) add(boca, B(0.1, 0.1, 0.06), BL, [-0.21 + k * 0.14, 0.07, 0.05]); // dientes
+  [-0.75, 0.75].forEach(x => add(cabeza, esf(0.2, 6, 5), cara, [x, 0.3, 0.1])); // orejas
+  const brazo = (x) => { const b = grupo(torso, [x, 2.05, 0.3]); add(b, esf(0.5, 8, 6), pelo, [0, 0, 0]);
+    add(b, B(0.6, 1.5, 0.6), pelo, [0, -0.8, 0]); add(b, B(0.55, 1.4, 0.55), peloO, [0, -2.1, 0.1]);
+    for (let k = 0; k < 3; k++) add(b, new THREE.ConeGeometry(0.14, 0.5, 4), peloO, [x > 0 ? 0.32 : -0.32, -0.6 - k * 0.6, 0], [0, 0, x > 0 ? 2.6 : -2.6]);
+    const mano = grupo(b, [0, -2.95, 0.15]); add(mano, B(0.75, 0.55, 0.65), cara, [0, 0, 0]); for (let k = -1; k <= 1; k++) add(mano, B(0.18, 0.45, 0.2), cara, [k * 0.24, -0.4, 0.2]);
+    return b; };
+  const bL = brazo(-1.75), bR = brazo(1.75);
   // tronco que lleva en la mano para aventar
-  const troncoMano = grupo(bR, [0, -2.5, 0.4], [0, 0, Math.PI / 2]); add(troncoMano, cil(0.38, 0.38, 2.2, 8), M('#6b4424'), [0, 0, 0]);
-  const blanco = add(g, new THREE.RingGeometry(0.9, 1.25, 24), new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }), [0, 4.2, 0.9]);
+  const troncoMano = grupo(bR, [0, -3.1, 0.5], [0, Math.PI / 2, 0]); troncoMano.add(troncoModelo(0.42, 2.0));
+  // la peste: nubecitas verdes que le salen y suben
+  const pmat = new THREE.MeshBasicMaterial({ color: '#9bdc3c', transparent: true, opacity: 0.28, depthWrite: false });
+  const peste = []; for (let i = 0; i < 7; i++) peste.push(add(g, esf(0.45, 7, 5), pmat, [Math.cos(i * 2.2) * 1.8, 3 + i * 0.4, Math.sin(i * 2.2) * 1.2]));
+  const blanco = add(g, new THREE.RingGeometry(0.9, 1.25, 24), new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }), [0, 5.3, 1.0]);
   blanco.visible = false;
-  g.userData = { jefe: 'bigfoot', torso, cabeza, boca, pL, pR, bL, bR, troncoMano, blanco };
-  g.scale.setScalar(1.15);
+  g.userData = { jefe: 'bigfoot', torso, cabeza, boca, pL, pR, bL, bR, troncoMano, blanco, peste };
+  g.scale.setScalar(1.55);
   return g;
+}
+// tronco con corteza, anillos en las puntas y una ramita (lo usa el Skunk Ape)
+const MAD = { corteza: M('#7b4a22'), cortezaO: M('#4f2d12'), anillo: M('#f2d29a'), anilloO: M('#c48f4f'), centro: M('#8a5a2b'), hoja: M('#5f9e3a') };
+export function troncoModelo(r = 0.55, largo = 2.3) {
+  const t = new THREE.Group();
+  add(t, cil(r, r, largo, 10), MAD.corteza, [0, 0, 0], [0, 0, Math.PI / 2]);
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; add(t, B(largo * 0.96, 0.07, r * 0.32), MAD.cortezaO, [0, Math.cos(a) * r * 0.98, Math.sin(a) * r * 0.98], [a, 0, 0]); }
+  for (const x of [-1, 1]) { add(t, cil(r * 0.92, r * 0.92, 0.05, 10), MAD.anillo, [x * largo / 2, 0, 0], [0, 0, Math.PI / 2]); add(t, cil(r * 0.6, r * 0.6, 0.06, 10), MAD.anilloO, [x * largo / 2, 0, 0], [0, 0, Math.PI / 2]); add(t, cil(r * 0.2, r * 0.2, 0.07, 8), MAD.centro, [x * largo / 2, 0, 0], [0, 0, Math.PI / 2]); }
+  const rama = add(t, cil(0.08, 0.12, 0.7, 5), MAD.corteza, [largo * 0.18, r + 0.25, 0], [0, 0, -0.5]); add(t, esf(0.22, 6, 4), MAD.hoja, [largo * 0.18 + 0.22, r + 0.58, 0]); void rama;
+  return t;
 }
 
 // ---------- ALIEN EN SU OVNI ----------
@@ -96,6 +122,7 @@ export function ovniJefe() {
   const blanco = add(g, new THREE.RingGeometry(1.1, 1.5, 24), new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }), [0, 1.45, 0], [-Math.PI / 2, 0, 0]);
   blanco.visible = false;
   g.userData = { jefe: 'ovni', plato, luces, alien, cab, rayo, blanco, top: 1.3 };
+  g.scale.setScalar(1.3);
   return g;
 }
 
@@ -133,26 +160,60 @@ export function pulpoJefe() {
 export function ataque(tipo) {
   const g = new THREE.Group(); let info;
   switch (tipo) {
-    case 'onda': { // onda del tenazazo del cangrejo: se brinca
-      const m = new THREE.MeshStandardMaterial({ color: '#9ff3ff', emissive: '#36d6c8', emissiveIntensity: 0.9, transparent: true, opacity: 0.8, flatShading: true });
-      add(g, cil(0.45, 0.45, 2.2, 10), m, [0, 0.4, 0], [0, 0, Math.PI / 2], [1, 1, 0.55]); add(g, B(2.2, 0.14, 0.9), E('#e9ffff', 1.2), [0, 0.06, 0]);
-      info = { tipo: 'onda', h: 0.95, largo: 0.8 }; break;
+    case 'onda': { // ola del tenazazo del cangrejo: se brinca
+      const agua = new THREE.MeshStandardMaterial({ color: '#4fd8ff', emissive: '#1aa6d6', emissiveIntensity: 0.8, transparent: true, opacity: 0.88, flatShading: true });
+      const ola = new THREE.CylinderGeometry(0.62, 0.62, 2.4, 12, 1, false, 0, Math.PI); // media luna de agua
+      add(g, ola, agua, [0, 0.05, 0], [0, 0, Math.PI / 2]);
+      const esp = E('#ffffff', 0.9); for (let k = 0; k < 7; k++) add(g, esf(0.16 + (k % 2) * 0.06, 6, 4), esp, [-1.05 + k * 0.35, 0.62 + (k % 2) * 0.06, 0.08]); // espuma
+      add(g, B(2.5, 0.06, 1.3), new THREE.MeshBasicMaterial({ color: '#bff4ff', transparent: true, opacity: 0.45, depthWrite: false }), [0, 0.04, 0.2]);
+      info = { tipo: 'onda', h: 0.95, largo: 0.8, anim: (o, dt, t) => { o.children[0].scale.y = 1 + Math.sin(t * 14) * 0.06; } }; break;
     }
-    case 'burbuja': { // burbujas altas del cangrejo: agáchate
-      const m = new THREE.MeshStandardMaterial({ color: '#d8f7ff', emissive: '#7fd8ff', emissiveIntensity: 0.5, transparent: true, opacity: 0.55, roughness: 0.05, depthWrite: false });
-      [[-0.55, 2.4, 0.9], [0.5, 2.3, 0.8], [0, 3.1, 0.6]].forEach(([x, y, r]) => add(g, esf(r, 12, 9), m, [x, y, 0]));
-      info = { tipo: 'burbujaJ', h: 1.75, largo: 0.9, nob: true, alto: true }; break;
+    case 'burbuja': { // burbujotas del cangrejo: agáchate (Daniel: que se noten más)
+      const m = new THREE.MeshStandardMaterial({ color: '#4fd6ff', emissive: '#1aa8ff', emissiveIntensity: 1.0, transparent: true, opacity: 0.5, roughness: 0.05, depthWrite: false });
+      const bordo = new THREE.MeshBasicMaterial({ color: '#0f7fd0', transparent: true, opacity: 0.55, side: THREE.BackSide, depthWrite: false });
+      const brillo = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, depthWrite: false });
+      const bs = [];
+      [[-0.6, 2.25, 0.85], [0.55, 2.1, 0.75], [0, 3.05, 0.6], [1.05, 2.9, 0.35], [-1.1, 3.0, 0.3]].forEach(([x, y, r]) => { const b = grupo(g, [x, y, 0]);
+        add(b, esf(r, 14, 10), m); add(b, esf(r * 1.06, 14, 10), bordo); add(b, esf(r * 0.22, 8, 6), brillo, [-r * 0.4, r * 0.42, r * 0.6], [0, 0, 0], [1.3, 0.8, 0.6]); bs.push(b); });
+      add(g, new THREE.RingGeometry(0.5, 0.9, 20), new THREE.MeshBasicMaterial({ color: '#7fe3ff', transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }), [0, 0.05, 0], [-Math.PI / 2, 0, 0]); // sombrita en el piso
+      info = { tipo: 'burbujaJ', h: 1.75, largo: 0.9, nob: true, alto: true, anim: (o, dt, t) => bs.forEach((b, i) => { const k = 1 + Math.sin(t * 7 + i * 1.7) * 0.07; b.scale.set(k, 2 - k, k); b.position.y += Math.sin(t * 3 + i) * dt * 0.3; }) }; break;
+    }
+    case 'troncoJ': { // tronco que avienta el Skunk Ape rodando: se brinca
+      const rueda = grupo(g, [0, 0.55, 0]); rueda.add(troncoModelo(0.55, 2.3));
+      add(g, new THREE.CircleGeometry(1, 16), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.28, depthWrite: false }), [0, 0.03, 0], [-Math.PI / 2, 0, 0], [1.4, 0.6, 1]);
+      info = { tipo: 'troncoJ', h: 1.05, largo: 1.1, rueda }; break;
     }
     case 'gelatina': { // baba verde del alien: se brinca
       const m = new THREE.MeshStandardMaterial({ color: '#7df96a', emissive: '#3fdc4a', emissiveIntensity: 0.7, transparent: true, opacity: 0.85, roughness: 0.2, flatShading: true });
-      add(g, esf(0.85, 10, 6), m, [0, 0.15, 0], [0, 0, 0], [1.25, 0.6, 0.8]); add(g, esf(0.3, 8, 6), m, [0.5, 0.55, 0.1]);
-      info = { tipo: 'gelatina', h: 0.85, largo: 1.0, bob: false }; break;
+      add(g, esf(0.85, 10, 6), m, [0, 0.15, 0], [0, 0, 0], [1.25, 0.6, 0.8]); add(g, esf(0.3, 8, 6), m, [0.5, 0.55, 0.1]); add(g, esf(0.22, 8, 6), m, [-0.45, 0.45, -0.1]);
+      add(g, esf(0.12, 6, 4), new THREE.MeshBasicMaterial({ color: '#eaffd9' }), [-0.25, 0.6, 0.45]);
+      info = { tipo: 'gelatina', h: 0.85, largo: 1.0, bob: false, anim: (o, dt, t) => { const k = 1 + Math.sin(t * 9 + o.id) * 0.08; o.scale.set(k, 2 - k, k); } }; break;
     }
-    case 'rayo': { // rayo verde del ovni: cámbiate de carril
-      const m = new THREE.MeshBasicMaterial({ color: '#9dffd6', transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
-      add(g, cil(1.0, 1.25, 12, 16, 1), m, [0, 6, 0]); add(g, cil(0.45, 0.45, 12, 10), new THREE.MeshBasicMaterial({ color: '#f0fff8', transparent: true, opacity: 0.7, depthWrite: false }), [0, 6, 0]);
-      add(g, new THREE.RingGeometry(0.6, 1.4, 20), new THREE.MeshBasicMaterial({ color: '#7df9c4', transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }), [0, 0.07, 0], [-Math.PI / 2, 0, 0]);
-      info = { tipo: 'rayoJ', h: 12, largo: 1.6, nob: true }; break;
+    case 'rayo': { // rayo láser que el ovni dispara al piso y va quemando el carril hacia Croco: cámbiate de carril
+      const glow = new THREE.MeshBasicMaterial({ color: '#7dffb0', transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending });
+      const nucleo = new THREE.MeshBasicMaterial({ color: '#f4fff8', transparent: true, opacity: 0.95, depthWrite: false });
+      const haz = grupo(g); add(haz, cil(0.28, 0.28, 1, 8, 1), glow, [0, 0.5, 0]); add(haz, cil(0.1, 0.1, 1, 6, 1), nucleo, [0, 0.5, 0]);
+      add(g, new THREE.RingGeometry(0.3, 1.3, 20), new THREE.MeshBasicMaterial({ color: '#7df9c4', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), [0, 0.07, 0], [-Math.PI / 2, 0, 0]);
+      const chispas = []; for (let k = 0; k < 6; k++) chispas.push(add(g, B(0.12, 0.12, 0.12), E('#d9ffe8', 2), [0, 0.3, 0]));
+      add(g, cil(0.5, 0.75, 1.6, 10, 1), new THREE.MeshBasicMaterial({ color: '#9dffd6', transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }), [0, 0.8, 0]);
+      const v = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+      info = { tipo: 'rayoJ', h: 12, largo: 1.6, nob: true, anim: (o, dt, t, J) => {
+        if (J && J.id === 'ovni') { const ufo = J.g.position; v.set(ufo.x - o.position.x, ufo.y - 0.6 - o.position.y, ufo.z - o.position.z); const L = v.length(); haz.visible = true; haz.scale.set(1, L, 1); haz.quaternion.setFromUnitVectors(up, v.normalize()); }
+        else haz.visible = false;
+        chispas.forEach((c, i) => { const a = t * 9 + i * 1.05, u = (t * 3 + i * 0.37) % 1; c.position.set(Math.cos(a) * u * 1.3, 0.2 + u * 1.4 - u * u * 1.2, Math.sin(a) * u * 1.3); });
+      } }; break;
+    }
+    case 'choque': { // onda de choque del disparo del alien al piso: cubre los 3 carriles, se brinca
+      const m = new THREE.MeshBasicMaterial({ color: '#8dffbf', transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+      const anillo = add(g, new THREE.TorusGeometry(1, 0.06, 6, 48), m, [0, 0.35, 0], [Math.PI / 2, 0, 0]);
+      const pared = add(g, new THREE.CylinderGeometry(1, 1, 0.7, 48, 1, true), new THREE.MeshBasicMaterial({ color: '#5dffa0', transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), [0, 0.35, 0]);
+      const piso = add(g, new THREE.RingGeometry(0.85, 1, 48), new THREE.MeshBasicMaterial({ color: '#d8ffe8', transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }), [0, 0.05, 0], [-Math.PI / 2, 0, 0]);
+      info = { tipo: 'choqueVis', anillo, pared, piso }; break;
+    }
+    case 'choqueCol': { info = { tipo: 'choqueJ', h: 0.8, largo: 0.7 }; break; } // parte invisible que pega (una por carril)
+    case 'bolaJ': { // bola de energía que dispara el alien al piso
+      add(g, esf(0.55, 10, 8), E('#b6ffd2', 2.2)); add(g, esf(0.95, 10, 8), new THREE.MeshBasicMaterial({ color: '#5dffa0', transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending }));
+      info = { tipo: 'bolaJ' }; break;
     }
     case 'tentaculo': { // tentazo del pulpo: cámbiate de carril
       const mor = M('#b0479a'), morC = M('#e07ac4');
@@ -164,11 +225,15 @@ export function ataque(tipo) {
       for (let i = 0; i < 14; i++) { const a = i * 2.4, b = (i % 5) * 0.6 - 1.2; const v = new THREE.Vector3(Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)); const c = add(g, new THREE.ConeGeometry(0.07, 0.55, 4), M('#5a3a8c'), [v.x * 0.6, 0.55 + v.y * 0.6, v.z * 0.6]); c.lookAt(v.multiplyScalar(5).add(new THREE.Vector3(0, 0.55, 0))); c.rotateX(Math.PI / 2); }
       info = { tipo: 'erizo', h: 0.8, largo: 0.9 }; break;
     }
-    case 'panal': { // panal de abejas: agárralo y se lo avientas a Bigfoot
-      const m = E('#ffc23d', 0.55); for (let k = 0; k < 4; k++) add(g, cil(0.55 - Math.abs(k - 1.5) * 0.14, 0.55 - Math.abs(k - 1.5) * 0.14, 0.3, 8), k % 2 ? m : M('#e09a1a'), [0, 1.0 + k * 0.28, 0]);
-      add(g, B(0.22, 0.18, 0.1), NEG, [0, 1.3, 0.5]);
-      const halo = add(g, new THREE.RingGeometry(0.95, 1.12, 24), new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }), [0, 1.4, 0]);
-      info = { tipo: 'panal', halo }; break;
+    case 'panal': { // colmena de abejas: agárrala y se la avientas al Skunk Ape
+      const oro = E('#ffb81c', 0.45), oroO = M('#d98a10'), miel = E('#ffd23f', 0.9);
+      const col = grupo(g, [0, 1.25, 0]);
+      for (let k = 0; k < 5; k++) { const r = 0.62 - Math.abs(k - 1.6) * 0.13; add(col, esf(r, 12, 6), k % 2 ? oro : oroO, [0, -0.55 + k * 0.3, 0], [0, 0, 0], [1, 0.42, 1]); }
+      add(col, esf(0.17, 8, 6), NEG, [0, -0.15, 0.56], [0, 0, 0], [1.2, 0.8, 0.5]); // entrada
+      for (let k = 0; k < 3; k++) add(col, new THREE.ConeGeometry(0.07, 0.3, 5), miel, [-0.3 + k * 0.3, -0.85 - (k % 2) * 0.08, 0.3], [Math.PI, 0, 0]); // gotas de miel
+      const abejas = []; const am = E('#ffd000', 0.6); for (let k = 0; k < 4; k++) { const a = grupo(g); add(a, esf(0.11, 6, 5), am, [0, 0, 0], [0, 0, 0], [1.3, 1, 1]); add(a, B(0.05, 0.2, 0.24), NEG, [0, 0, 0]); add(a, B(0.24, 0.02, 0.12), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.7 }), [0, 0.1, 0]); abejas.push(a); }
+      const halo = add(g, new THREE.RingGeometry(1.0, 1.2, 24), new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }), [0, 1.3, 0]);
+      info = { tipo: 'panal', halo, anim: (o, dt, t) => abejas.forEach((a, i) => { const w = t * (4 + i) + i * 1.6; a.position.set(Math.cos(w) * (0.9 + i * 0.1), 1.3 + Math.sin(w * 1.7) * 0.4, Math.sin(w) * (0.9 + i * 0.1)); a.rotation.y = -w; }) }; break;
     }
     case 'rampa': { // rampa para brincarle al ovni
       const m = M('#ff9a3c'), m2 = M('#ffd166');
@@ -191,7 +256,7 @@ export function ataque(tipo) {
 // ---------- PANTALLA ----------
 export const JEFES = {
   cangrejo: { nombre: 'CANGREJO GIGANTE', sub: 'ESPÉCIMEN 36', col: '#ff6b3d', pasos: ['ESQUIVA', 'BRÍNCALE ENCIMA', '3 GOLPES'] },
-  bigfoot: { nombre: 'BIGFOOT', sub: 'EL DEL MONTE', col: '#c98b5e', pasos: ['ESQUIVA', 'AGARRA EL PANAL', '3 GOLPES'] },
+  bigfoot: { nombre: 'SKUNK APE', sub: 'EL SIMIO ZORRILLO', col: '#9bdc3c', pasos: ['ESQUIVA', 'AGARRA EL PANAL', '3 GOLPES'] },
   ovni: { nombre: 'EL ALIEN', sub: 'Y SU OVNI', col: '#7df96a', pasos: ['ESQUIVA', 'RAMPA Y ¡AGÁCHATE!', '3 GOLPES'] },
   pulpo: { nombre: 'PULPO GIGANTE', sub: 'DEL FONDO DEL MAR', col: '#e07ac4', pasos: ['ESQUIVA', 'MÉTETE A LAS BURBUJAS', '3 GOLPES'] },
 };
@@ -223,9 +288,9 @@ const css = `
 #jTinta .gota{position:absolute;transform-origin:50% 50%;animation:gPop .32s cubic-bezier(.2,1.6,.4,1) both;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
 #jTinta .gota.va{animation:gVa .7s ease-in forwards}
 #jTinta .gota .esc{transform-box:fill-box;transform-origin:50% 0;animation:gEsc 2.6s ease-in both}
-@keyframes gPop{0%{transform:scale(.15) rotate(var(--r));opacity:.2}100%{transform:scale(1) rotate(var(--r));opacity:1}}
+@keyframes gPop{0%{transform:scale(.15) rotate(var(--r));opacity:.2}100%{transform:scale(1) rotate(var(--r));opacity:.68}}
 @keyframes gEsc{0%{transform:scaleY(.05)}100%{transform:scaleY(1)}}
-@keyframes gVa{0%{opacity:1;transform:scale(1) rotate(var(--r)) translateY(0)}100%{opacity:0;transform:scale(1.04) rotate(var(--r)) translateY(40px)}}
+@keyframes gVa{0%{opacity:.68;transform:scale(1) rotate(var(--r)) translateY(0)}100%{opacity:0;transform:scale(1.04) rotate(var(--r)) translateY(40px)}}
 `;
 let ui = null;
 function armar() {

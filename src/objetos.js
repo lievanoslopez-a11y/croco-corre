@@ -446,7 +446,7 @@ export function ave(col = '#ffffff') { // gaviota o pelícano volando
 export function explosion() {
   const g = new THREE.Group(); const bola = add(g, esf(1, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: 0.95 }));
   const humo = add(g, esf(1, 8, 6), new THREE.MeshBasicMaterial({ color: '#3a3240', transparent: true, opacity: 0.0 }));
-  const luz = new THREE.PointLight('#ff9a3c', 30, 30, 1.5); luz.position.y = 2; g.add(luz); g.userData = { bola, humo, luz }; return g;
+  g.userData = { bola, humo }; return g; // sin luz propia: una luz nueva en la escena hace que se recompilen los materiales (micro lagazo)
 }
 export function peces(n = 9) {
   const g = new THREE.Group(); const cols = ['#ffd166', '#ff9a3c', '#1fd1c1', '#ff6fae']; const c = pick(cols);

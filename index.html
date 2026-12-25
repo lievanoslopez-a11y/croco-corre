@@ -39,11 +39,11 @@ button:focus-visible{outline:3px solid var(--ama);outline-offset:3px}
 body.listo #carga{opacity:0;pointer-events:none}
 #carga b{font:48px Pricedown,Impact;color:var(--ros)}
 .cIn{display:grid;justify-items:center;gap:10px;text-align:center;padding:20px}#carga small{font:16px Montserrat,system-ui,sans-serif;color:#fff;opacity:.75;animation:cPul 1.2s ease-in-out infinite}@keyframes cPul{50%{opacity:.35}}
-#bEntrar{display:none;margin-top:18px;font:clamp(40px,11vw,58px)/.95 Pricedown,Impact;color:var(--ama);-webkit-text-stroke:2px var(--mor);text-shadow:0 5px 0 var(--ros);background:none;padding:6px 10px;animation:bLat 1.1s ease-in-out infinite}
-@keyframes bLat{50%{transform:scale(1.07)}}
+#bEntrar{display:none;margin-top:20px;font:30px Pricedown,Impact;letter-spacing:.03em;color:#fff;background:var(--ros);border-radius:16px;padding:12px 26px 10px;box-shadow:0 6px 0 rgba(0,0,0,.35);animation:bLat 1.4s ease-in-out infinite}#bEntrar:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+@keyframes bLat{50%{transform:scale(1.04)}}
 .cCroco{width:120px;height:120px;border-radius:50%;display:none;box-shadow:0 0 0 5px var(--ros),0 10px 30px rgba(0,0,0,.4);animation:cBri 1.4s ease-in-out infinite}
 @keyframes cBri{50%{transform:translateY(-8px) rotate(-4deg)}}
-#carga.entrar{cursor:pointer}#carga.entrar #bEntrar{display:block}#carga.entrar #cargaTxt{display:none}
+#carga.entrar #bEntrar{display:block}#carga.entrar #cargaTxt{display:none}
 #cargaMsg p{margin:8px 0 0;color:#fff;font:15px system-ui,sans-serif}#cargaMsg button{margin-top:10px;font:22px Anton,Impact;letter-spacing:.05em;background:var(--ros);color:#fff;border-radius:14px;padding:12px 28px;box-shadow:0 5px 0 rgba(0,0,0,.35)}
 
 /* menú */
