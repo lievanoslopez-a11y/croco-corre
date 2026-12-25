@@ -38,6 +38,8 @@ button:focus-visible{outline:3px solid var(--ama);outline-offset:3px}
 #carga{position:fixed;inset:0;display:grid;place-items:center;background:var(--mor);z-index:50;transition:opacity .5s}
 body.listo #carga{opacity:0;pointer-events:none}
 #carga b{font:48px Pricedown,Impact;color:var(--ros)}
+.cIn{display:grid;justify-items:center;gap:10px;text-align:center;padding:20px}#carga small{font:16px Montserrat,system-ui,sans-serif;color:#fff;opacity:.75;animation:cPul 1.2s ease-in-out infinite}@keyframes cPul{50%{opacity:.35}}
+#cargaMsg p{margin:8px 0 0;color:#fff;font:15px system-ui,sans-serif}#cargaMsg button{margin-top:10px;font:22px Anton,Impact;letter-spacing:.05em;background:var(--ros);color:#fff;border-radius:14px;padding:12px 28px;box-shadow:0 5px 0 rgba(0,0,0,.35)}
 
 /* menú */
 #menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:max(18px,env(safe-area-inset-top)) 18px max(22px,env(safe-area-inset-bottom));pointer-events:none;
@@ -252,7 +254,26 @@ body.listo #carga{opacity:0;pointer-events:none}
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="carga"><b>DATAZO</b></div>
+<div id="carga"><div class="cIn"><b>DATAZO</b><small id="cargaTxt">Cargando...</small><div id="cargaMsg"></div></div></div>
+<script>
+// Daniel (24 dic): a veces se quedaba en "DATAZO" o en negro. Si algo falla o tarda mucho, sale un botón para reintentar
+// (borra lo guardado por el modo sin internet y recarga).
+(function () {
+  var hecho = function () { return document.body && document.body.classList.contains('listo'); };
+  function msg(t) { if (hecho()) return; var m = document.getElementById('cargaMsg'); if (!m) return; var ct = document.getElementById('cargaTxt'); if (ct) ct.style.display = 'none';
+    m.innerHTML = '<p>' + t + '</p><button id="cargaBtn" type="button">REINTENTAR</button>';
+    document.getElementById('cargaBtn').onclick = function () { this.textContent = 'CARGANDO...';
+      var fin = function () { location.reload(); };
+      try { var ps = []; if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) ps.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+        if (window.caches) ps.push(caches.keys().then(function (k) { return Promise.all(k.map(function (x) { return caches.delete(x); })); }));
+        Promise.all(ps).then(fin, fin); setTimeout(fin, 2500); } catch (e) { fin(); } }; }
+  window.__cargaMsg = msg;
+  window.addEventListener('error', function (e) { var el = e.target; if (el && el.tagName && el.tagName !== 'SCRIPT') return; msg('Algo falló al cargar el juego.'); }, true);
+  window.addEventListener('unhandledrejection', function () { msg('Algo falló al cargar el juego.'); });
+  setTimeout(function () { var t = document.getElementById('cargaTxt'); if (t && !hecho()) t.textContent = 'Ya casi...'; }, 5000);
+  setTimeout(function () { msg('Está tardando mucho en cargar.'); }, 12000);
+})();
+</script>
 
 <section id="menu">
   <div style="display:grid;justify-items:center">

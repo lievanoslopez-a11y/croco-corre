@@ -1679,13 +1679,18 @@ function calentar() {
 
 // ---------------- arranque ----------------
 function start(d) {
-  cargar(d); precargarFotos(); TOP.iniciar({ save: () => save, guardar, fmt, alPagar: pintarMenu, sonido: () => sfx('ding', 0.5) }); if (TOP.necesitaNombre()) TOP.pedirNombre(); ponerSkin(save.skin); S.verSkin = save.skin; modoMundo('normal'); pintarMenu();
+  try { arrancar(d); } catch (e) { console.error(e); if (!document.body.classList.contains('listo')) { window.__cargaMsg?.('Algo falló al cargar el juego.'); return; } }
+}
+function arrancar(d) {
+  try { cargar(d); } catch (e) { console.error(e); } precargarFotos(); TOP.iniciar({ save: () => save, guardar, fmt, alPagar: pintarMenu, sonido: () => sfx('ding', 0.5) }); if (TOP.necesitaNombre()) TOP.pedirNombre(); ponerSkin(save.skin); S.verSkin = save.skin; modoMundo('normal'); pintarMenu();
   window.claude?.hot?.snapshot?.(() => ({ ...save }));
   try { calentar(); } catch (e) {}
   ponerProps(-170); requestAnimationFrame(frame);
   document.body.classList.add('listo');
 }
-document.fonts?.load?.('80px Pricedown').finally(() => { window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {}); });
+// la letra se espera máximo 2.5 s (antes se esperaba para siempre y en red lenta se quedaba en DATAZO)
+{ let ya = false; const go = () => { if (ya) return; ya = true; window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {}); };
+  Promise.race([document.fonts?.load?.('80px Pricedown') ?? Promise.resolve(), new Promise(r => setTimeout(r, 2500))]).then(go, go); }
 // ---------------- MODO DEVELOPER (Daniel, 24 dic) ----------------
 // Se abre tocando 5 veces el logo del menú. Por ahora sirve para probar los jefes.
 // Lo que juegas en modo developer no cuenta: ni récord, ni billetes, ni TOP.
