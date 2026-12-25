@@ -87,14 +87,19 @@ function audioInit() {
   AU.an = c.createAnalyser(); AU.an.fftSize = 256; AU.vGain = c.createGain(); AU.vGain.gain.value = 1.0; const vHp = c.createBiquadFilter(); vHp.type = 'highpass'; vHp.frequency.value = 110; const vPr = c.createBiquadFilter(); vPr.type = 'peaking'; vPr.frequency.value = 3200; vPr.Q.value = 0.9; vPr.gain.value = 2.5; AU.vGain.connect(vHp); vHp.connect(vPr); vPr.connect(AU.an); AU.an.connect(AU.master);
   AU.sGain = c.createGain(); AU.sGain.gain.value = 0.55; AU.sGain.connect(AU.master);
   const n = c.sampleRate * 2; const b = c.createBuffer(1, n, c.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; AU.ruido = b;
-  cargarBuf('musica', 'audio/musica_persecucion.wav').then(b => { if (!b || AU.music || (S.evento && S.evento.tipo === 'intro')) return; const s = fuenteMusica(b); s.start(0, MUS.LOOP[0]); AU.music = s; });
-  cargarBuf('intro', 'audio/musica_intro.wav'); setTimeout(() => cargarBuf('musicaJefe', 'audio/musica_jefe.wav'), 4000);
+  cargarBuf('musica', 'audio/musica_persecucion.mp3').then(b => { if (!b || AU.music || (S.evento && S.evento.tipo === 'intro')) return; const s = fuenteMusica(b); s.start(0, s.loopStart); AU.music = s; });
+  cargarBuf('intro', 'audio/musica_intro.mp3'); setTimeout(() => cargarBuf('musicaJefe', 'audio/musica_jefe.mp3'), 4000);
   ['ding', 'pop', 'swish', 'boing', 'impact', 'whoosh', 'shimmer', 'stamp', 'sirena', 'riser', 'doblar1', 'doblar2', 'doblar3', 'doblar4'].forEach(n => cargarBuf('sfx_' + n, `audio/sfx/${n}.mp3`)); ['iman', 'tenis', 'cohete', 'x2', 'chaleco', 'cebolla'].forEach(n => cargarBuf('e_pw_' + n, `audio/de_pw_${n}.mp3`)); cargarBuf('e_ahh', 'audio/de_ahh.mp3'); ['j_danger', 'j_cangrejo', 'j_bigfoot', 'j_ovni', 'j_pulpo', 'j_gana'].forEach(n => cargarBuf('e_' + n, `audio/de_${n}.mp3`)); cargarBuf('e_grito', 'audio/de_grito.mp3');
   ['e_puente', 'e_cae', 'e_agua', 'e_perro', 'e_vuelta'].forEach(n => cargarBuf(n, `audio/d${n}.mp3`));
   ['inicio', 'quiz', 'bien1', 'bien2', 'bien3', 'mal1', 'mal2', 'mal3', 'choque1', 'choque2', 'choque3', 'record', 'todos'].forEach(n => cargarBuf('v_' + n, `audio/d${n}.mp3`));
 }
 // canción de persecución (ElevenLabs, 124 BPM, sale de la intro): suena una vez desde el principio y luego repite 16 compases
-const MUS = { HIT_A: 5.494, LOOP: [5.814, 36.782] }; // HIT_A: golpe de la intro (ahí entra la canción, en el "uno")
+const MUS = { HIT_A: 5.494, LOOP: [5.814, 36.782], JEFE: 30.843 }; // HIT_A: golpe de la intro (ahí entra la canción, en el "uno")
+// Daniel (24 dic): las canciones eran WAV (9 MB). Ahora son MP3 (1.5 MB). Algunos celulares meten un pedacito de silencio
+// al principio de un MP3; se mide dónde empieza a sonar y se recorre todo (loop y golpe de la intro) para que no se descuadre.
+const MUS_T0 = { musica: 0, intro: 0.1699, musicaJefe: 0 }; // segundo en que la señal pasa de 0.1 en el archivo original
+function desfase(b, t0) { const d = b.getChannelData(0), n = Math.min(d.length, Math.floor(b.sampleRate * 0.6)); for (let i = 0; i < n; i++) if (Math.abs(d[i]) > 0.1) { const x = i / b.sampleRate - t0; return Math.abs(x) < 0.25 ? Math.max(0, x) : 0; } return 0; }
+const des = b => (b && b.__d) || 0;
 // la música se acelera con la velocidad (1.0 → 1.10); vuelve a 1 en el menú y al perder
 function ritmoMusica(r) {
   if (!AU.ctx || !AU.music) return;
@@ -104,26 +109,26 @@ function ritmoMusica(r) {
 }
 function fuenteMusica(b, jefe = false) {
   AU.mRate = 1; const s = AU.ctx.createBufferSource(); s.buffer = b; s.loop = true;
-  s.loopStart = jefe ? 0 : MUS.LOOP[0]; s.loopEnd = jefe ? b.duration : Math.min(MUS.LOOP[1], b.duration);
+  const d = des(b); s.loopStart = (jefe ? 0 : MUS.LOOP[0]) + d; s.loopEnd = Math.min(b.duration, (jefe ? MUS.JEFE : MUS.LOOP[1]) + d);
   const g = AU.ctx.createGain(); s.connect(g); g.connect(AU.mFiltro); s.g = g; s.jefe = jefe; return s;
 }
 // canción de los jefes (ElevenLabs, mismo estilo que la de persecución: 124 BPM, synthwave + percusión latina; loop de 16 compases)
 function musicaJefe(on) {
   if (!AU.ctx || !!(AU.music && AU.music.jefe) === on) return;
-  cargarBuf(on ? 'musicaJefe' : 'musica', on ? 'audio/musica_jefe.wav' : 'audio/musica_persecucion.wav').then(b => {
+  cargarBuf(on ? 'musicaJefe' : 'musica', on ? 'audio/musica_jefe.mp3' : 'audio/musica_persecucion.mp3').then(b => {
     if (!b || !AU.ctx || !!(AU.music && AU.music.jefe) === on) return; if (on && !S.jefe) return;
     const t = AU.ctx.currentTime, viejo = AU.music;
     if (viejo) { try { if (viejo.g) { viejo.g.gain.setValueAtTime(1, t); viejo.g.gain.linearRampToValueAtTime(0, t + 0.6); } viejo.stop(t + 0.65); } catch (e) {} }
-    const s = fuenteMusica(b, on); s.g.gain.setValueAtTime(0.0001, t); s.g.gain.linearRampToValueAtTime(1, t + 0.5); s.start(t, on ? 0 : MUS.LOOP[0]); AU.music = s;
+    const s = fuenteMusica(b, on); s.g.gain.setValueAtTime(0.0001, t); s.g.gain.linearRampToValueAtTime(1, t + 0.5); s.start(t, s.loopStart); AU.music = s;
   });
 }
 // la música y la voz del menú se empiezan a descargar desde que abre la página, para que suenen al primer toque
 const PRE = {}; const prebajar = url => PRE[url] || (PRE[url] = fetch(url).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null));
-['audio/musica_persecucion.wav', 'audio/dinicio.mp3', 'audio/musica_intro.wav'].forEach(prebajar);
+['audio/musica_persecucion.mp3', 'audio/dinicio.mp3', 'audio/musica_intro.mp3'].forEach(prebajar);
 const CARGANDO = {};
 async function cargarBuf(k, url) {
   if (AU.bufs[k]) return AU.bufs[k]; if (CARGANDO[k]) return CARGANDO[k];
-  return (CARGANDO[k] = (async () => { try { const a = await prebajar(url); delete PRE[url]; if (!a) return null; const b = await AU.ctx.decodeAudioData(a); AU.bufs[k] = b; return b; } catch (e) { return null; } finally { delete CARGANDO[k]; } })());
+  return (CARGANDO[k] = (async () => { try { const a = await prebajar(url); delete PRE[url]; if (!a) return null; const b = await AU.ctx.decodeAudioData(a); if (MUS_T0[k] !== undefined) b.__d = desfase(b, MUS_T0[k]); AU.bufs[k] = b; return b; } catch (e) { return null; } finally { delete CARGANDO[k]; } })());
 }
 function sfx(n, vol = 1, rate = 1) {
   if (!AU.ctx || AU.mute) return; const b = AU.bufs['sfx_' + n]; if (!b) return;
@@ -749,19 +754,19 @@ function empezarIntro(otraVez) {
     if (AU.music) { const m = AU.music; AU.music = null; try { m.stop(t + 0.4); } catch (e) {} }
     if (AU.intro) { try { AU.intro.s.stop(); AU.intro.m && AU.intro.m.stop(); } catch (e) {} AU.intro = null; }
     // la intro va subiendo; en el golpe entra la canción de persecución en el "uno" (con el reloj del audio, sin desfase)
-    cargarBuf('musica', 'audio/musica_persecucion.wav');
-    cargarBuf('intro', 'audio/musica_intro.wav').then(b => { const bm = AU.bufs.musica;
+    cargarBuf('musica', 'audio/musica_persecucion.mp3');
+    cargarBuf('intro', 'audio/musica_intro.mp3').then(b => { const bm = AU.bufs.musica;
       if (!b || S.evento !== E) return; const c = AU.ctx, t0 = c.currentTime + 0.03, hit = t0 + MUS.HIT_A;
-      const s = c.createBufferSource(); s.buffer = b; const g = c.createGain(); g.gain.value = AU.mute ? 0 : 0.85; s.connect(g); g.connect(AU.master); s.start(t0);
+      const s = c.createBufferSource(); s.buffer = b; const g = c.createGain(); g.gain.value = AU.mute ? 0 : 0.85; s.connect(g); g.connect(AU.master); s.start(t0, des(b));
       g.gain.setTargetAtTime(0, hit + 0.3, 0.18); // la cola de la intro se va y se queda el bajo de la canción
-      let m = null; if (bm) { m = fuenteMusica(bm); m.start(hit, 0); AU.music = m;
+      let m = null; if (bm) { m = fuenteMusica(bm); m.start(hit, des(bm)); AU.music = m;
         const G = AU.mGain.gain; G.cancelScheduledValues(c.currentTime); G.setTargetAtTime(0, c.currentTime, 0.08); G.setValueAtTime(AU.mute ? 0 : 1.0, hit); G.setTargetAtTime(AU.mute ? 0 : MV.base, hit + 1.4, 0.9); }
       AU.intro = { s, g, m, hit }; }); }
 }
 async function musicaDesdeCero() { // la canción de persecución arranca desde el "uno"
-  if (!AU.ctx) return; const run = S.partidaId; const b = await cargarBuf('musica', 'audio/musica_persecucion.wav'); if (run !== S.partidaId || S.modo !== 'juego') return;
+  if (!AU.ctx) return; const run = S.partidaId; const b = await cargarBuf('musica', 'audio/musica_persecucion.mp3'); if (run !== S.partidaId || S.modo !== 'juego') return;
   if (AU.music) { try { AU.music.stop(); } catch (e) {} AU.music = null; }
-  if (b) { const s = fuenteMusica(b); s.start(); AU.music = s; }
+  if (b) { const s = fuenteMusica(b); s.start(0, des(b)); AU.music = s; }
   const t = AU.ctx.currentTime; AU.mGain.gain.cancelScheduledValues(t); AU.mGain.gain.setValueAtTime(0, t); AU.mGain.gain.linearRampToValueAtTime(AU.mute ? 0 : (habla() ? MV.duck : MV.base), t + 0.25);
 }
 function terminarIntro(saltada) {
@@ -1295,7 +1300,7 @@ function explicarMenu(ms = 500) { setTimeout(() => { if (S.modo === 'menu' && AU
 document.addEventListener('pointerdown', ev => { if (explicoMenu || S.modo !== 'menu' || ev.target.closest('#bJugar')) return; audioInit(); explicarMenu(250); }, true);
 function musicaMenu() {
   if (!AU.ctx) return; musicaAgua(false); if (!habla()) { const t = AU.ctx.currentTime; AU.mGain.gain.cancelScheduledValues(t); AU.mGain.gain.setTargetAtTime(AU.mute ? 0 : MV.base, t, 0.3); }
-  if (!AU.music) cargarBuf('musica', 'audio/musica_persecucion.wav').then(b => { if (!b || AU.music || S.modo !== 'menu') return; const s = fuenteMusica(b); s.start(0, MUS.LOOP[0]); AU.music = s; });
+  if (!AU.music) cargarBuf('musica', 'audio/musica_persecucion.mp3').then(b => { if (!b || AU.music || S.modo !== 'menu') return; const s = fuenteMusica(b); s.start(0, s.loopStart); AU.music = s; });
 }
 function alMenu() {
   callarse(); limpiarJefe(); // al salir al menú Croco deja el dato que iba diciendo
