@@ -210,6 +210,15 @@ export function ataque(tipo) {
       const piso = add(g, new THREE.RingGeometry(0.85, 1, 48), new THREE.MeshBasicMaterial({ color: '#d8ffe8', transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }), [0, 0.05, 0], [-Math.PI / 2, 0, 0]);
       info = { tipo: 'choqueVis', anillo, pared, piso }; break;
     }
+    case 'avisoChoque': { // aviso en el piso antes de la onda de choque del alien: franja verde con flechas hacia arriba = ¡BRINCA!
+      const m = new THREE.MeshBasicMaterial({ color: '#00ff66', transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
+      const fr = new THREE.MeshBasicMaterial({ color: '#00a844', transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
+      add(g, new THREE.PlaneGeometry(8.6, 2.8), fr, [0, 0.05, 0], [-Math.PI / 2, 0, 0]);
+      const sh = new THREE.Shape(); sh.moveTo(0, 0.55); sh.lineTo(0.7, -0.15); sh.lineTo(0.42, -0.15); sh.lineTo(0, 0.27); sh.lineTo(-0.42, -0.15); sh.lineTo(-0.7, -0.15); sh.lineTo(0, 0.55);
+      const geo = new THREE.ShapeGeometry(sh); const fl = [];
+      [-2.9, 0, 2.9].forEach(x => [0.45, -0.25].forEach(z => { const f = add(g, geo, m, [x, 0.07, z * 1.5], [-Math.PI / 2, 0, 0], [1.5, 1.5, 1]); fl.push(f); }));
+      info = { tipo: 'avisoChoque', anim: (o, dt, t) => { m.opacity = 0.6 + 0.4 * Math.abs(Math.sin(t * 9)); fr.opacity = 0.25 + 0.3 * Math.abs(Math.sin(t * 9)); } }; break;
+    }
     case 'choqueCol': { info = { tipo: 'choqueJ', h: 0.8, largo: 0.7 }; break; } // parte invisible que pega (una por carril)
     case 'bolaJ': { // bola de energía que dispara el alien al piso
       add(g, esf(0.55, 10, 8), E('#b6ffd2', 2.2)); add(g, esf(0.95, 10, 8), new THREE.MeshBasicMaterial({ color: '#5dffa0', transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending }));
