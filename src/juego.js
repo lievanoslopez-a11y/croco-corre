@@ -1115,7 +1115,7 @@ function evento(dt) {
 // al acabar CUALQUIER jefe); el pulpo sale en el agua si ya pasó JEFE_AGUA m desde el último jefe.
 // Antes de cada uno: ¡DANGER! (alarma), luego entra con la tarjeta tutorial rápida (como el V/F).
 // Se vencen al 3er golpe; si fallas 3 oportunidades seguidas o se acerca un evento, se va sin premio.
-const JEFE_CADA = 1700, JEFE_PRIMERO = 2000, JEFE_AGUA = 1200 /* Daniel (24 dic): 500 m más entre jefes */, ZJ = -48, ORDEN_JEFES = ['cangrejo', 'bigfoot', 'ovni'];
+const JEFE_CADA = 1500, JEFE_PRIMERO = 1500, JEFE_AGUA = 1500 /* Daniel (28 dic): 1er jefe a 1.5 km y 1.5 km después de acabar cada uno */, ZJ = -48, ORDEN_JEFES = ['cangrejo', 'bigfoot', 'ovni'];
 const MODELO_JEFE = { cangrejo: cangrejoJefe, bigfoot: bigfootJefe, ovni: ovniJefe, pulpo: pulpoJefe };
 function revisarJefe() {
   if (S.jefe || S.quiz || S.evento) return;
