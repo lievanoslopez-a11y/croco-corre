@@ -382,7 +382,7 @@ export function tinta(on) {
   const el = armar().tinta; clearTimeout(_tintaT);
   if (!on) { el.querySelectorAll('.gota').forEach(g => g.classList.add('va')); _tintaT = setTimeout(() => { el.innerHTML = ''; }, 750); return; }
   el.innerHTML = ''; let seed = Math.random() * 1000; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-  const W = innerWidth, H = innerHeight, sitios = [[0.5, 0.45, 1.6], [0.15, 0.18, 1.15], [0.85, 0.2, 1.1], [0.15, 0.6, 1.1], [0.86, 0.64, 1.1], [0.5, 0.08, 0.95], [0.5, 0.84, 1.05], [0.12, 0.92, 0.8], [0.9, 0.93, 0.8], [0.5, 0.62, 0.7], [0.3, 0.36, 0.6], [0.72, 0.4, 0.6]];
+  const W = innerWidth, H = innerHeight, sitios = [[0.5, 0.45, 1.3], [0.15, 0.18, 0.95], [0.85, 0.2, 0.92], [0.14, 0.6, 0.9], [0.87, 0.64, 0.9], [0.5, 0.07, 0.75], [0.5, 0.86, 0.85], [0.12, 0.93, 0.62], [0.9, 0.94, 0.62]]; // Daniel: que se alcance a ver tantito entre las gotas
   sitios.forEach(([x, y, k], i) => { const tam = Math.min(W, H) * 0.95 * k, g = document.createElement('div'); g.className = 'gota';
     g.style.cssText = `left:${x * W - tam / 2}px;top:${y * H - tam * 0.55}px;width:${tam}px;height:${tam * 1.43}px;--r:${(rnd() * 40 - 20).toFixed(0)}deg;animation-delay:${i * 0.07}s`;
     g.innerHTML = manchaSVG(rnd); el.appendChild(g); });
