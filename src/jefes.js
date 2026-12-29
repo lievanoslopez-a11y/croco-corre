@@ -16,23 +16,29 @@ const ojo = (g, p, r = 0.22) => { add(g, esf(r * 1.25, 10, 8), BL, p); add(g, es
 // ---------- CANGREJO GIGANTE (espécimen 36) ----------
 export function cangrejoJefe() {
   const g = new THREE.Group(); const cuerpo = grupo(g, [0, 1.7, 0]);
-  const rojo = M('#e2542b'), rojoO = M('#b33a1c'), crema = M('#f6d7b0');
-  add(cuerpo, esf(2.1, 14, 9), rojo, [0, 0, 0], [0, 0, 0], [1.25, 0.55, 1]);
-  add(cuerpo, esf(1.6, 12, 7), rojoO, [0, 0.35, -0.2], [0, 0, 0], [1.25, 0.45, 0.9]);
+  // Daniel (28 dic): como en el juego, no todo naranja: caparazón gris verdoso con manchas y percebes, patas y tenazas guinda, ojos naranjas
+  const capa = M('#6a6446'), capaO = M('#4b4632'), mancha = M('#8f8a68'), crema = M('#d8b89a'), rojo = M('#8e3640'), rojoO = M('#64232c'), uña = M('#e9d2b8');
+  add(cuerpo, esf(2.1, 14, 9), capa, [0, 0, 0], [0, 0, 0], [1.25, 0.55, 1]);
+  add(cuerpo, esf(1.6, 12, 7), capaO, [0, 0.35, -0.2], [0, 0, 0], [1.25, 0.45, 0.9]);
   add(cuerpo, esf(1.9, 12, 7), crema, [0, -0.35, 0.1], [0, 0, 0], [1.2, 0.35, 0.95]);
-  for (let i = 0; i < 7; i++) add(cuerpo, new THREE.ConeGeometry(0.16, 0.45, 5), M('#ffb07a'), [-1.8 + i * 0.6, 0.85 - Math.abs(i - 3) * 0.08, -0.2], [-0.3, 0, 0]); // picos del caparazón
+  for (let i = 0; i < 16; i++) { const a = i * 2.39, r = 0.5 + (i % 4) * 0.42; add(cuerpo, esf(0.16 + (i % 3) * 0.07, 6, 4), i % 3 ? mancha : M('#3a3626'), [Math.cos(a) * r * 1.3, 0.62 + (1.8 - r) * 0.12, Math.sin(a) * r * 0.85 - 0.15], [0, 0, 0], [1, 0.45, 1]); }
+  for (let i = 0; i < 9; i++) { const a = i * 1.7 + 0.4, r = 0.7 + (i % 3) * 0.45; add(cuerpo, cil(0.07, 0.13, 0.2, 6), M('#c9c4ae'), [Math.cos(a) * r * 1.3, 0.75 + (1.8 - r) * 0.1, Math.sin(a) * r * 0.8 - 0.2]); } // percebes
+  for (let i = 0; i < 7; i++) add(cuerpo, new THREE.ConeGeometry(0.13, 0.32, 5), capaO, [-1.8 + i * 0.6, 0.7 - Math.abs(i - 3) * 0.08, 1.35 - Math.abs(i - 3) * 0.12], [0.5, 0, 0]); // borde dentado del caparazón
   const tag = add(cuerpo, B(1.3, 0.34, 0.06), M('#ffd166', { emissive: '#ff9a3c', emissiveIntensity: 0.4 }), [0, 0.15, 1.95], [-0.2, 0, 0]); // placa "36"
   add(cuerpo, B(0.22, 0.2, 0.07), NEG, [-0.22, 0.15, 1.99], [-0.2, 0, 0]); add(cuerpo, B(0.22, 0.2, 0.07), NEG, [0.22, 0.15, 1.99], [-0.2, 0, 0]); void tag;
   // ojos en palitos
   const ojos = [];
-  [-0.7, 0.7].forEach(x => { const p = grupo(cuerpo, [x, 0.6, 1.2]); add(p, cil(0.1, 0.12, 0.9, 6), rojo, [0, 0.45, 0]); ojo(p, [0, 1.0, 0.05], 0.24); ojos.push(p); });
-  add(cuerpo, B(0.9, 0.12, 0.1), NEG, [0, -0.1, 2.0]); // boca
+  const naranja = E('#ff8a1e', 0.9);
+  [-0.7, 0.7].forEach(x => { const p = grupo(cuerpo, [x, 0.6, 1.2]); add(p, cil(0.1, 0.12, 0.9, 6), rojo, [0, 0.45, 0]); add(p, esf(0.3, 10, 8), naranja, [0, 1.0, 0.05]); add(p, esf(0.13, 8, 6), NEG, [0, 1.0, 0.3]); ojos.push(p); });
+  add(cuerpo, B(1.0, 0.18, 0.1), M('#2a1418'), [0, -0.1, 2.0]); // boca con dientitos
+  for (let i = 0; i < 6; i++) add(cuerpo, new THREE.ConeGeometry(0.06, 0.16, 4), uña, [-0.4 + i * 0.16, -0.02, 2.06], [Math.PI, 0, 0]);
   // patas (3 por lado)
   const patas = [];
   for (const lado of [-1, 1]) for (let i = 0; i < 3; i++) {
     const p = grupo(g, [lado * 2.1, 1.6, 0.6 - i * 0.75], [0, 0, 0]);
     add(p, B(1.5, 0.28, 0.28), rojo, [lado * 0.7, 0.25, 0], [0, 0, lado * 0.45]);
     add(p, B(0.26, 1.6, 0.26), rojoO, [lado * 1.45, -0.55, 0], [0, 0, -lado * 0.2]);
+    add(p, new THREE.ConeGeometry(0.12, 0.4, 4), uña, [lado * 1.6, -1.45, 0], [Math.PI, 0, -lado * 0.2]);
     patas.push(p);
   }
   // tenazas
@@ -41,15 +47,20 @@ export function cangrejoJefe() {
     add(brazo, B(0.5, 0.5, 1.8), rojo, [0, 0, 0.8]);
     const pinza = grupo(brazo, [0, 0.1, 2.0]);
     add(pinza, esf(0.75, 10, 7), rojo, [0, 0, 0.3], [0, 0, 0], [1, 0.8, 1.2]);
-    const arriba = grupo(pinza, [0, 0.25, 0.8]); add(arriba, B(0.55, 0.32, 1.3), rojoO, [0, 0, 0.6]); add(arriba, new THREE.ConeGeometry(0.2, 0.5, 5), M('#ffb07a'), [0, 0, 1.35], [Math.PI / 2, 0, 0]);
-    const abajo = grupo(pinza, [0, -0.25, 0.8]); add(abajo, B(0.5, 0.28, 1.1), rojo, [0, 0, 0.5]);
+    for (let k = 0; k < 4; k++) add(pinza, esf(0.12, 5, 4), mancha, [Math.cos(k * 1.9) * 0.45, 0.45, 0.1 + k * 0.2]); // grumos como el del juego
+    const arriba = grupo(pinza, [0, 0.25, 0.8]); add(arriba, B(0.55, 0.32, 1.3), rojoO, [0, 0, 0.6]); add(arriba, new THREE.ConeGeometry(0.2, 0.5, 5), uña, [0, 0, 1.35], [Math.PI / 2, 0, 0]);
+    for (let k = 0; k < 3; k++) add(arriba, new THREE.ConeGeometry(0.07, 0.2, 4), uña, [0, -0.2, 0.2 + k * 0.35], [Math.PI, 0, 0]);
+    const abajo = grupo(pinza, [0, -0.25, 0.8]); add(abajo, B(0.5, 0.28, 1.1), rojo, [0, 0, 0.5]); add(abajo, new THREE.ConeGeometry(0.18, 0.4, 5), uña, [0, 0, 1.15], [Math.PI / 2, 0, 0]);
     return { brazo, pinza, arriba, abajo };
   };
   const tL = tenaza(-1), tR = tenaza(1);
   // "aquí pégale": aro amarillo que brilla en el caparazón cuando se atora
   const blanco = add(g, new THREE.RingGeometry(0.9, 1.25, 24), new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }), [0, 2.75, 0], [-Math.PI / 2, 0, 0]);
   blanco.visible = false;
-  g.userData = { jefe: 'cangrejo', cuerpo, patas, tL, tR, ojos, blanco, top: 2.6 };
+  const estrellas = grupo(g, [0, 2.9, 0]); estrellas.visible = false; const amarillo = E('#ffe14d', 1.2);
+  const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.13 : 0.3, a = i / 10 * Math.PI * 2; i ? st.lineTo(Math.sin(a) * r, Math.cos(a) * r) : st.moveTo(Math.sin(a) * r, Math.cos(a) * r); }
+  const sg = new THREE.ExtrudeGeometry(st, { depth: 0.08, bevelEnabled: false }); for (let i = 0; i < 5; i++) { const e = add(estrellas, sg, amarillo); const a = i / 5 * Math.PI * 2; e.position.set(Math.cos(a) * 1.2, 0, Math.sin(a) * 1.2); }
+  g.userData = { jefe: 'cangrejo', cuerpo, patas, tL, tR, ojos, blanco, estrellas, top: 2.6 };
   return g;
 }
 
@@ -109,16 +120,16 @@ export function ovniJefe() {
   const g = new THREE.Group(); const metal = M('#c9cfd8', { metalness: 0.6, roughness: 0.3 });
   const plato = grupo(g, [0, 0, 0]);
   add(plato, cil(2.8, 3.1, 0.45, 18), metal, [0, 0, 0]); add(plato, cil(3.1, 1.9, 0.4, 18), M('#9aa3ad', { metalness: 0.6, roughness: 0.35 }), [0, -0.4, 0]);
-  const luces = grupo(plato); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; add(luces, esf(0.18, 6, 4), i % 2 ? E('#ffd166', 2.6) : E('#7df9c4', 2.4), [Math.cos(a) * 3.0, 0, Math.sin(a) * 3.0]); }
-  // el alien adentro del domo (verde, cabezón, ojos negros grandes)
-  const alien = grupo(g, [0, 0.55, 0]); const verde = M('#7ad66a');
+  // Daniel (28 dic): como en el juego: plato que brilla blanco con luz fría azulada por abajo y alien gris de ojos negros
+  add(plato, cil(2.0, 2.0, 0.08, 24), E('#eaf6ff', 2.4), [0, -0.62, 0]); add(plato, new THREE.TorusGeometry(2.55, 0.12, 6, 28), E('#cfe8ff', 2.2), [0, -0.25, 0], [Math.PI / 2, 0, 0]);
+  const luces = grupo(plato); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; add(luces, esf(0.17, 6, 4), i % 2 ? E('#ffffff', 2.6) : E('#9fd4ff', 2.6), [Math.cos(a) * 3.0, 0, Math.sin(a) * 3.0]); }
+  const alien = grupo(g, [0, 0.55, 0]); const verde = M('#b9bec4');
   add(alien, B(0.6, 0.7, 0.45), verde, [0, 0.2, 0]); const cab = grupo(alien, [0, 0.95, 0]);
   add(cab, esf(0.55, 12, 9), verde, [0, 0, 0], [0, 0, 0], [1, 1.15, 0.95]);
-  [-0.22, 0.22].forEach(x => add(cab, esf(0.2, 10, 8), NEG, [x, 0.05, 0.42], [0, 0, x > 0 ? -0.5 : 0.5], [1.25, 0.8, 0.6]));
-  add(cab, B(0.22, 0.05, 0.05), NEG, [0, -0.3, 0.5]);
-  [-0.16, 0.16].forEach(x => { add(cab, cil(0.03, 0.03, 0.45, 5), verde, [x, 0.65, 0]); add(cab, esf(0.08, 6, 5), E('#ff3ea5', 1.5), [x, 0.88, 0]); });
-  add(g, esf(1.35, 14, 9), new THREE.MeshStandardMaterial({ color: '#9dffe0', transparent: true, opacity: 0.32, roughness: 0.1, depthWrite: false }), [0, 0.5, 0], [0, 0, 0], [1, 0.85, 1]);
-  const rayo = add(g, new THREE.ConeGeometry(2.2, 9, 18, 1, true), new THREE.MeshBasicMaterial({ color: '#9dffd6', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }), [0, -4.9, 0]);
+  [-0.24, 0.24].forEach(x => add(cab, esf(0.22, 10, 8), M('#07070c', { roughness: 0.15, metalness: 0.3 }), [x, 0.02, 0.42], [0, 0, x > 0 ? -0.6 : 0.6], [1.35, 0.75, 0.6]));
+  add(cab, B(0.14, 0.03, 0.04), M('#6d7278'), [0, -0.36, 0.5]);
+  add(g, esf(1.35, 14, 9), new THREE.MeshStandardMaterial({ color: '#d6ecff', transparent: true, opacity: 0.32, roughness: 0.1, depthWrite: false }), [0, 0.5, 0], [0, 0, 0], [1, 0.85, 1]);
+  const rayo = add(g, new THREE.ConeGeometry(2.2, 9, 18, 1, true), new THREE.MeshBasicMaterial({ color: '#dff0ff', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }), [0, -4.9, 0]);
   const blanco = add(g, new THREE.RingGeometry(1.1, 1.5, 24), new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }), [0, 1.45, 0], [-Math.PI / 2, 0, 0]);
   blanco.visible = false;
   g.userData = { jefe: 'ovni', plato, luces, alien, cab, rayo, blanco, top: 1.3 };
@@ -128,11 +139,12 @@ export function ovniJefe() {
 
 // ---------- PULPO GIGANTE (agua) ----------
 export function pulpoJefe() {
-  const g = new THREE.Group(); const mor = M('#b0479a'), morC = M('#e07ac4'), ventosa = M('#ffd0ea');
+  // Daniel (28 dic): como el kraken del juego (Catalan Bay): oscuro, color piedra con musgo y percebes, tentáculos largos que se enroscan
+  const g = new THREE.Group(); const mor = M('#34433f'), morC = M('#4a5c54'), ventosa = M('#a8b59a');
   const cabeza = grupo(g, [0, 3.4, 0]);
   add(cabeza, esf(1.9, 14, 10), mor, [0, 0.6, -0.2], [0, 0, 0], [1, 1.25, 1]);
-  for (let i = 0; i < 6; i++) add(cabeza, esf(0.28, 8, 6), morC, [Math.cos(i * 1.1) * 1.3, 1.6 + Math.sin(i * 2.3) * 0.5, -0.9 + Math.sin(i) * 0.6]); // manchas
-  ojo(cabeza, [-0.75, 0.05, 1.45], 0.36); ojo(cabeza, [0.75, 0.05, 1.45], 0.36);
+  for (let i = 0; i < 10; i++) add(cabeza, esf(0.22 + (i % 3) * 0.08, 8, 6), i % 2 ? M('#5f7d45') : M('#7d8a76'), [Math.cos(i * 1.1) * 1.4, 1.4 + Math.sin(i * 2.3) * 0.7, -0.7 + Math.sin(i) * 0.8], [0, 0, 0], [1, 0.5, 1]); // musgo y percebes
+  [-0.75, 0.75].forEach(x => { add(cabeza, esf(0.42, 10, 8), E('#ffd23d', 0.9), [x, 0.05, 1.42]); add(cabeza, B(0.1, 0.5, 0.1), NEG, [x, 0.05, 1.82]); }); // ojos de monstruo marino
   add(cabeza, B(0.7, 0.14, 0.1), NEG, [0, -0.6, 1.62], [0.3, 0, 0]); // boca enojada
   const cejas = [-0.75, 0.75].map(x => add(cabeza, B(0.75, 0.14, 0.12), NEG, [x, 0.6, 1.62], [0, 0, x < 0 ? -0.35 : 0.35]));
   void cejas;
@@ -140,7 +152,7 @@ export function pulpoJefe() {
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2 + 0.2; const raiz = grupo(g, [Math.cos(a) * 1.3, 2.2, Math.sin(a) * 1.0]); raiz.rotation.y = -a + Math.PI / 2;
     let padre = raiz; const segs = [];
-    for (let k = 0; k < 5; k++) { const s = grupo(padre, k ? [0, -0.75, 0] : [0, 0, 0]); add(s, cil(0.34 - k * 0.055, 0.28 - k * 0.05, 0.8, 7), k % 2 ? morC : mor, [0, -0.38, 0]); if (k > 0) add(s, esf(0.09, 5, 4), ventosa, [0, -0.38, 0.24 - k * 0.03]); segs.push(s); padre = s; }
+    for (let k = 0; k < 5; k++) { const s = grupo(padre, k ? [0, -0.75, 0] : [0, 0, 0]); add(s, cil(0.27 - k * 0.045, 0.22 - k * 0.04, 0.8, 7), k % 2 ? morC : mor, [0, -0.38, 0]); if (k > 0) add(s, esf(0.09, 5, 4), ventosa, [0, -0.38, 0.24 - k * 0.03]); segs.push(s); padre = s; }
     tent.push({ raiz, segs, fase: i * 0.8 });
   }
   // tentáculo grandote del tentazo: se alza y cae sobre el carril de Croco (escondido hasta que lo usa)
@@ -149,6 +161,11 @@ export function pulpoJefe() {
       add(sg, cil(r1, r0, 2.3, 9), k % 2 ? morC : mor, [0, 0, 1.1], [Math.PI / 2, 0, 0]);
       for (let v = 0; v < 2; v++) add(sg, esf(0.16 - k * 0.01, 6, 4), ventosa, [0, -r0 * 0.8, 0.5 + v * 1.1]);
       lsegs.push(sg); padre = sg; } }
+  // el barco hundido que trae abrazado, como en el juego
+  const barco = grupo(g, [-2.6, 0.9, -2.2], [0.15, 0.7, -0.35]); const mad = M('#4a3a2a'), madO = M('#33281d');
+  add(barco, B(1.6, 1.3, 5.2), mad); add(barco, new THREE.ConeGeometry(0.95, 1.6, 4), mad, [0, 0, 3.3], [Math.PI / 2, Math.PI / 4, 0], [1, 1, 0.8]);
+  add(barco, B(1.7, 0.12, 5.4), madO, [0, 0.66, 0]); add(barco, cil(0.1, 0.12, 4.2, 6), madO, [0, 2.6, 0.5], [0.25, 0, 0.2]);
+  for (let k = 0; k < 3; k++) add(barco, new THREE.TorusGeometry(1.05, 0.2, 6, 12, Math.PI * 1.3), mor, [0, 0.1, -1.6 + k * 1.5], [0, Math.PI / 2, 0.6]); // tentáculos enroscados en el casco
   const blanco = add(g, new THREE.RingGeometry(1.0, 1.4, 24), new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }), [0, 6.6, 0], [-Math.PI / 2, 0, 0]);
   blanco.visible = false;
   g.userData = { jefe: 'pulpo', cabeza, tent, blanco, latigo, lsegs };
@@ -193,9 +210,9 @@ export function ataque(tipo) {
       const glow = new THREE.MeshBasicMaterial({ color: '#7dffb0', transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending });
       const nucleo = new THREE.MeshBasicMaterial({ color: '#f4fff8', transparent: true, opacity: 0.95, depthWrite: false });
       const haz = grupo(g); add(haz, cil(0.28, 0.28, 1, 8, 1), glow, [0, 0.5, 0]); add(haz, cil(0.1, 0.1, 1, 6, 1), nucleo, [0, 0.5, 0]);
-      add(g, new THREE.RingGeometry(0.3, 1.3, 20), new THREE.MeshBasicMaterial({ color: '#7df9c4', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), [0, 0.07, 0], [-Math.PI / 2, 0, 0]);
+      add(g, new THREE.RingGeometry(0.3, 1.3, 20), new THREE.MeshBasicMaterial({ color: '#bfe2ff', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), [0, 0.07, 0], [-Math.PI / 2, 0, 0]);
       const chispas = []; for (let k = 0; k < 6; k++) chispas.push(add(g, B(0.12, 0.12, 0.12), E('#d9ffe8', 2), [0, 0.3, 0]));
-      add(g, cil(0.5, 0.75, 1.6, 10, 1), new THREE.MeshBasicMaterial({ color: '#9dffd6', transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }), [0, 0.8, 0]);
+      add(g, cil(0.5, 0.75, 1.6, 10, 1), new THREE.MeshBasicMaterial({ color: '#e4f3ff', transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }), [0, 0.8, 0]);
       const v = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
       info = { tipo: 'rayoJ', h: 12, largo: 1.6, nob: true, anim: (o, dt, t, J) => {
         if (J && J.id === 'ovni') { const ufo = J.g.position; v.set(ufo.x - o.position.x, ufo.y - 0.6 - o.position.y, ufo.z - o.position.z); const L = v.length(); haz.visible = true; haz.scale.set(1, L, 1); haz.quaternion.setFromUnitVectors(up, v.normalize()); }
@@ -225,8 +242,8 @@ export function ataque(tipo) {
       info = { tipo: 'bolaJ' }; break;
     }
     case 'tentaculo': { // tentazo del pulpo: cámbiate de carril
-      const mor = M('#b0479a'), morC = M('#e07ac4');
-      for (let k = 0; k < 6; k++) { add(g, cil(0.5 - k * 0.05, 0.5 - k * 0.05, 1.05, 8), k % 2 ? morC : mor, [0, 0.45, -2.6 + k * 1.0], [Math.PI / 2, 0, 0]); add(g, esf(0.12, 5, 4), M('#ffd0ea'), [0.4, 0.5, -2.6 + k * 1.0]); }
+      const mor = M('#34433f'), morC = M('#4a5c54');
+      for (let k = 0; k < 6; k++) { add(g, cil(0.5 - k * 0.05, 0.5 - k * 0.05, 1.05, 8), k % 2 ? morC : mor, [0, 0.45, -2.6 + k * 1.0], [Math.PI / 2, 0, 0]); add(g, esf(0.12, 5, 4), M('#a8b59a'), [0.4, 0.5, -2.6 + k * 1.0]); }
       info = { tipo: 'tentaculo', h: 1.0, largo: 6, nob: true }; break;
     }
     case 'erizo': { // erizo de mar flotando: se brinca
@@ -243,6 +260,14 @@ export function ataque(tipo) {
       const abejas = []; const am = E('#ffd000', 0.6); for (let k = 0; k < 4; k++) { const a = grupo(g); add(a, esf(0.11, 6, 5), am, [0, 0, 0], [0, 0, 0], [1.3, 1, 1]); add(a, B(0.05, 0.2, 0.24), NEG, [0, 0, 0]); add(a, B(0.24, 0.02, 0.12), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.7 }), [0, 0.1, 0]); abejas.push(a); }
       const halo = add(g, new THREE.RingGeometry(1.0, 1.2, 24), new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }), [0, 1.3, 0]);
       info = { tipo: 'panal', halo, anim: (o, dt, t) => abejas.forEach((a, i) => { const w = t * (4 + i) + i * 1.6; a.position.set(Math.cos(w) * (0.9 + i * 0.1), 1.3 + Math.sin(w * 1.7) * 0.4, Math.sin(w) * (0.9 + i * 0.1)); a.rotation.y = -w; }) }; break;
+    }
+    case 'cebollaJ': { // cebolla cambray brillando: agárrala y Croco se la avienta al ovni (Daniel: la rampa se sentía forzada)
+      const bl = M('#f6f2e6'), ve = M('#5fbf3a'), ra = M('#d9cfae');
+      const c = grupo(g, [0, 1.15, 0]); add(c, esf(0.5, 12, 9), bl, [0, 0, 0], [0, 0, 0], [1, 0.9, 1]); add(c, new THREE.ConeGeometry(0.16, 0.35, 8), bl, [0, 0.55, 0]);
+      [-0.12, 0, 0.12].forEach((x, i) => add(c, cil(0.05, 0.07, 1.1, 5), ve, [x, 1.15, 0], [0, 0, (i - 1) * 0.25]));
+      for (let k = 0; k < 5; k++) add(c, cil(0.012, 0.012, 0.25, 3), ra, [Math.cos(k) * 0.15, -0.5, Math.sin(k) * 0.15], [0.4 * Math.cos(k), 0, 0.4 * Math.sin(k)]);
+      const halo = add(g, new THREE.RingGeometry(1.0, 1.2, 24), new THREE.MeshBasicMaterial({ color: '#7df9c4', transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }), [0, 1.3, 0]);
+      info = { tipo: 'panal', halo, cebolla: true }; break;
     }
     case 'rampa': { // rampa para brincarle al ovni
       const m = M('#ff9a3c'), m2 = M('#ffd166');
@@ -264,10 +289,10 @@ export function ataque(tipo) {
 
 // ---------- PANTALLA ----------
 export const JEFES = {
-  cangrejo: { nombre: 'CANGREJO GIGANTE', sub: 'ESPÉCIMEN 36', col: '#ff6b3d', pasos: ['ESQUIVA', 'BRÍNCALE ENCIMA', '3 GOLPES'] },
+  cangrejo: { nombre: 'ESPÉCIMEN 36', sub: 'EL CANGREJO DE PELICAN VALLEY', col: '#ff8a1e', pasos: ['ESQUIVA', 'BRÍNCALE ENCIMA', '3 GOLPES'] },
   bigfoot: { nombre: 'SKUNK APE', sub: 'EL SIMIO ZORRILLO', col: '#9bdc3c', pasos: ['ESQUIVA', 'AGARRA EL PANAL', '3 GOLPES'] },
-  ovni: { nombre: 'EL ALIEN', sub: 'Y SU OVNI', col: '#7df96a', pasos: ['ESQUIVA', 'RAMPA Y ¡AGÁCHATE!', '3 GOLPES'] },
-  pulpo: { nombre: 'PULPO GIGANTE', sub: 'DEL FONDO DEL MAR', col: '#e07ac4', pasos: ['ESQUIVA', 'MÉTETE A LAS BURBUJAS', '3 GOLPES'] },
+  ovni: { nombre: 'EL OVNI', sub: 'DE KELLY COUNTY', col: '#bfe2ff', pasos: ['ESQUIVA', 'AGARRA LA CEBOLLA', '3 GOLPES'] },
+  pulpo: { nombre: 'EL KRAKEN', sub: 'DE CATALAN BAY', col: '#6fd6c2', pasos: ['ESQUIVA', 'MÉTETE A LAS BURBUJAS', '3 GOLPES'] },
 };
 const css = `
 #jBar{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 58px);transform:translate(-50%,-20px);opacity:0;transition:transform .3s,opacity .3s;z-index:6;pointer-events:none;
