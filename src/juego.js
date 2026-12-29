@@ -1139,12 +1139,31 @@ function terminarJefe(gano) {
   quitarJefeUI(); tinta(false); S.jefe = null; S.finJefe = S.dist; musicaJefe(false); S.sigFila = -110; S.sigImp = rnd(4, 6);
   if (gano) { const premio = 150; ganar(premio); pintarHud(); }
 }
-function limpiarJefe() { if (S.jefe) { liberar(S.jefe.g); soltarRestos(S.jefe); S.finJefe = S.dist; S.jefe = null; musicaJefe(false); } quitarJefeUI(); }
+function limpiarJefe() { if (SAL) SAL.forEach(g => g.visible = false); if (S.jefe) { liberar(S.jefe.g); soltarRestos(S.jefe); S.finJefe = S.dist; S.jefe = null; musicaJefe(false); } quitarJefeUI(); }
 const marcaC = (J, c, dt = 0) => { if (J && J.ultC) J.ultC[c] = Math.max(J.ultC[c], S.t + dt); };
 function ponJ(tipo, c, z, extra) { const o = ataque(tipo); const J = S.jefe; if (!['panal', 'respiradero', 'avisoChoque', 'choqueVis'].includes(o.userData.tipo)) marcaC(J, c); o.position.set(CARRILES[c], J.base, z); if (extra) Object.assign(o.userData, extra); scene.add(o); S.objs.push(o); return o; }
 // Daniel (28 dic): nada de carril seguro: el primer carril SIEMPRE es donde está Croco
 function carrilesAtaque(maxN) { const n = Math.random() < 0.45 + (3 - S.jefe.vida) * 0.15 ? Math.min(2, maxN) : 1; const c0 = S.carril ?? 1; return [c0, ...shuffle([0, 1, 2].filter(c => c !== c0))].slice(0, n); }
 // Daniel (28 dic): "pasas por el carril donde no hay nada y ya". Ningún carril pasa más de ~1.2 s sin algo del jefe.
+// Daniel (28 dic): "haz más visibles las salidas": flechas verdes en el piso del carril libre cuando algo viene hacia ti
+let SAL = null;
+function salidas(J) {
+  if (!SAL) { SAL = [0, 1, 2].map(() => { const g = new THREE.Group(); const m = new THREE.MeshBasicMaterial({ color: '#3dff7a', transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false, fog: false });
+      const sh = new THREE.Shape(); sh.moveTo(-0.85, 0); sh.lineTo(0, 0.75); sh.lineTo(0.85, 0); sh.lineTo(0.85, 0.32); sh.lineTo(0, 1.07); sh.lineTo(-0.85, 0.32); sh.closePath();
+      const geo = new THREE.ShapeGeometry(sh); for (let k = 0; k < 3; k++) { const f = new THREE.Mesh(geo, m); f.rotation.x = -Math.PI / 2; f.position.z = -k * 1.25; g.add(f); }
+      const banda = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 5.2), new THREE.MeshBasicMaterial({ color: '#3dff7a', transparent: true, opacity: 0.18, depthWrite: false, toneMapped: false, fog: false })); banda.rotation.x = -Math.PI / 2; banda.position.z = -1.6; g.add(banda);
+      g.userData.m = m; g.userData.b = banda.material; g.visible = false; scene.add(g); return g; }); }
+  const ver = [false, false, false];
+  if (J && (J.fase === 'pelea' || J.fase === 'regresa' || J.fase === 'opp') && !S.evento) {
+    const peligro = [99, 99, 99]; const H = 1.3;
+    for (const b of bloqueos()) if (b.duro && b.t1 > 0 && b.t0 < H) b.carriles.forEach(c => peligro[c] = Math.min(peligro[c], Math.max(0, b.t0)));
+    (J.zaps || []).forEach(z => { if (z.t1 > S.t && z.t0 - S.t < H) peligro[z.c] = Math.min(peligro[z.c], Math.max(0, z.t0 + 1.0 - S.t)); });
+    if (J.golpe && J.golpe.t < 1.3) peligro[J.golpe.c] = 0; if (J.carga && J.carga.t < 1.55) peligro[J.carga.c] = 0;
+    const amenaza = peligro.some(p => p < H);
+    if (amenaza) for (const c of [0, 1, 2]) ver[c] = peligro[c] >= H;
+  }
+  SAL.forEach((g, c) => { g.visible = ver[c]; if (ver[c]) { g.position.set(CARRILES[c], (J ? J.base : 0) + 0.06, -5.5); const k = 0.55 + Math.abs(Math.sin(S.t * 7)) * 0.45; g.userData.m.opacity = k; g.userData.b.opacity = 0.1 + k * 0.12; g.children.forEach((f, i) => { if (i < 3) f.position.z = -((i * 1.25 + S.t * 3) % 3.75); }); } });
+}
 function rellenoJefe(J) {
   if (!J.ultC) J.ultC = [S.t, S.t, S.t];
   const rabia = 3 - J.vida, hambre = 1.25 - rabia * 0.15, O = J.opp;
@@ -1172,7 +1191,7 @@ function lanzarAtaque() {
     else { const cs = carrilesAtaque(2); const resto = [0, 1, 2].filter(c => !cs.includes(c)); resto.forEach(c => ponJ('troncoJ', c, z, { vz: 9 + rabia * 2.5 })); cs.forEach((c, i) => { const zz = -62 - i * 10; marcaC(J, c, 0.4); const o = crearObst('roca'); o.position.set(CARRILES[c], 14, zz); o.userData.cae = true; o.userData.activo = false; scene.add(o); S.objs.push(o); const sh = sombraCaida(); sh.position.set(CARRILES[c], 0.06, zz); sh.userData = { tipo: 'sombraCae', due: o }; scene.add(sh); S.objs.push(sh); }); J.anim = 'grita'; sfx('impact', 0.5, 0.5); S.golpeCam = 0.5; }
   } else if (J.id === 'ovni') {
     const r = Math.random();
-    if (r > 0.58 && !J.disparo) { [0, 1, 2].forEach(c => marcaC(J, c, 1.4)); J.disparo = { t: 0 }; J.anim = 'carga'; tono({ f0: 200, f1: 1200, dur: 0.5, tipo: 'sine', vol: 0.12 }); } // Daniel: dispara al piso y la onda de choque te pega
+    if (r > 0.58 && !J.disparo && !(J.zaps || []).some(z => z.t1 > S.t)) { [0, 1, 2].forEach(c => marcaC(J, c, 1.4)); J.disparo = { t: 0 }; J.anim = 'carga'; tono({ f0: 200, f1: 1200, dur: 0.5, tipo: 'sine', vol: 0.12 }); } // Daniel: dispara al piso y la onda de choque te pega
     else if (r < 0.45) { const cs = carrilesAtaque(2); J.tx = CARRILES[cs[0]]; [0, 1, 2].filter(c => !cs.includes(c)).forEach(c => ponJ('gelatina', c, z, { vz: 5 + rabia })); cs.forEach((c, i) => rayoZap(J, c, i * 0.45)); J.anim = 'rayo'; tono({ f0: 1400, f1: 300, dur: 0.6, tipo: 'sawtooth', vol: 0.12 }); }
     else { const cs = carrilesAtaque(3); cs.forEach(c => ponJ('gelatina', c, z, { vz: 4 + rabia * 1.5 })); J.anim = 'escupe'; tono({ f0: 300, f1: 900, dur: 0.25, tipo: 'sine', vol: 0.2 }); }
   } else if (J.id === 'pulpo') {
@@ -1245,6 +1264,11 @@ function pasoDisparo(J, dt) {
 // RAYO del alien (Daniel, 28 dic): ya no es una columna que se queda en la calle. Sale del ovni hacia el carril donde
 // estás, marca roja ~0.75 s, dispara 0.3 s y se apaga. Si sigues en ese carril cuando dispara, te pega.
 function rayoZap(J, c, delay = 0) {
+  // Daniel (28 dic): "te tira tres al mismo tiempo y está casi imposible": como mucho 2 carriles con rayo al mismo tiempo, nunca el mismo dos veces
+  const a0 = S.t + delay, a1 = a0 + 1.6; J.zaps = (J.zaps || []).filter(z => z.t1 > S.t);
+  const encima = J.zaps.filter(z => z.t0 < a1 && z.t1 > a0); const lanes = new Set(encima.map(z => z.c));
+  if (lanes.has(c) || lanes.size >= 2 || (J.disparo && lanes.size >= 1)) { ponJ('gelatina', c, Math.min(-30, J.g.position.z + 3), { vz: 4.5 }); return; }
+  J.zaps.push({ c, t0: a0, t1: a1 });
   marcaC(J, c, delay + 1.0);
   const x = CARRILES[c], marcas = [-2, -7].map(z => { const m = marcaPeligro(); m.position.set(x, J.base, z); m.scale.setScalar(1.35); m.visible = false; scene.add(m); return m; });
   const haz = ataque('rayo'); haz.position.set(x, J.base, -3.5); haz.visible = false; scene.add(haz);
@@ -1355,7 +1379,7 @@ function pasoTentazo(J, dt) {
   if (t > 2.15) { G.marcas.forEach(({ m }) => { g.remove(m); }); L.visible = false; u.cabeza.rotation.x = 0; J.golpe = null; }
 }
 function pasoJefe(dt, avance) {
-  const J = S.jefe; if (!J) return; const g = J.g, u = J.u; J.t += dt; J.animT += dt;
+  const J = S.jefe; if (!J) return; const g = J.g, u = J.u; J.t += dt; J.animT += dt; salidas(J);
   if (S.evento) { limpiarJefe(); return; }
   if (J.golpe) pasoTentazo(J, dt);
   if (J.carga) pasoEmbestida(J, dt);
