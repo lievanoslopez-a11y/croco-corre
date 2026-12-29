@@ -1379,7 +1379,7 @@ function pasoTentazo(J, dt) {
   if (t > 2.15) { G.marcas.forEach(({ m }) => { g.remove(m); }); L.visible = false; u.cabeza.rotation.x = 0; J.golpe = null; }
 }
 function pasoJefe(dt, avance) {
-  const J = S.jefe; if (!J) return; const g = J.g, u = J.u; J.t += dt; J.animT += dt; salidas(J);
+  const J = S.jefe; if (!J) return; const g = J.g, u = J.u; J.t += dt; J.animT += dt; // salidas(J): Daniel (28 dic) no quiere flechas verdes, solo marcas donde te van a dañar
   if (S.evento) { limpiarJefe(); return; }
   if (J.golpe) pasoTentazo(J, dt);
   if (J.carga) pasoEmbestida(J, dt);
