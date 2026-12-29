@@ -105,7 +105,7 @@ function audioInit() {
   const n = c.sampleRate * 2; const b = c.createBuffer(1, n, c.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; AU.ruido = b;
   cargarBuf('musica', 'audio/musica_persecucion.mp3').then(b => { if (!b || AU.music || (S.evento && S.evento.tipo === 'intro')) return; const s = fuenteMusica(b); s.start(0, s.loopStart); AU.music = s; });
   cargarBuf('intro', 'audio/musica_intro.mp3'); setTimeout(() => cargarBuf('musicaJefe', 'audio/musica_jefe.mp3'), 4000);
-  ['ding', 'pop', 'swish', 'boing', 'impact', 'whoosh', 'shimmer', 'stamp', 'sirena', 'riser', 'doblar1', 'doblar2', 'doblar3', 'doblar4'].forEach(n => cargarBuf('sfx_' + n, `audio/sfx/${n}.mp3`)); ['iman', 'tenis', 'cohete', 'x2', 'chaleco', 'cebolla'].forEach(n => cargarBuf('e_pw_' + n, `audio/de_pw_${n}.mp3`)); cargarBuf('e_ahh', 'audio/de_ahh.mp3'); ['cangrejo', 'bigfoot', 'ovni', 'pulpo'].forEach(j => ['ruge', 'duele'].forEach(k => cargarBuf(`sfx_${j}_${k}`, `audio/sfx/jefes/${j}_${k}.mp3`))); ['j_danger', 'j_cangrejo', 'j_bigfoot', 'j_ovni', 'j_pulpo', 'j_gana'].forEach(n => cargarBuf('e_' + n, `audio/de_${n}.mp3`)); cargarBuf('e_grito', 'audio/de_grito.mp3');
+  ['ding', 'pop', 'swish', 'boing', 'impact', 'whoosh', 'shimmer', 'stamp', 'sirena', 'riser', 'doblar1', 'doblar2', 'doblar3', 'doblar4'].forEach(n => cargarBuf('sfx_' + n, `audio/sfx/${n}.mp3`)); ['iman', 'tenis', 'cohete', 'x2', 'chaleco', 'cebolla'].forEach(n => cargarBuf('e_pw_' + n, `audio/de_pw_${n}.mp3`)); cargarBuf('e_ahh', 'audio/de_ahh.mp3'); ['cangrejo', 'bigfoot', 'ovni', 'pulpo'].forEach(j => ['ruge', 'duele'].forEach(k => cargarBuf(`sfx_${j}_${k}`, `audio/sfx/jefes/${j}_${k}.mp3`))); ['j_danger', 'j_cangrejo', 'j_bigfoot', 'j_ovni', 'j_pulpo', 'j_gana', 'j_pega1', 'j_pega2', 'j_pega3', 'j_pega4'].forEach(n => cargarBuf('e_' + n, `audio/de_${n}.mp3`)); cargarBuf('e_grito', 'audio/de_grito.mp3');
   ['e_puente', 'e_cae', 'e_agua', 'e_perro', 'e_vuelta'].forEach(n => cargarBuf(n, `audio/d${n}.mp3`));
   ['inicio', 'quiz', 'bien1', 'bien2', 'bien3', 'mal1', 'mal2', 'mal3', 'choque1', 'choque2', 'choque3', 'record', 'todos'].forEach(n => cargarBuf('v_' + n, `audio/d${n}.mp3`));
 }
@@ -1200,6 +1200,8 @@ function golpeJefe() {
   const J = S.jefe; J.vida--; J.u.blanco.visible = false; pintarVida(J.vida, true); SND.jefeGolpe(); sfx('stamp', 0.8); rugido(J, 'duele', 1); flash('rgba(255,255,255,.4)'); S.golpeCam = 0.7;
   conf.lanzar(J.g.position.clone().add(new THREE.Vector3(0, 3, 0))); ganar(10); pintarHud();
   J.fase = 'dolor'; J.t = 0; J.opp = null;
+  // Daniel (28 dic): cada golpe Croco dice algo (el jefe ya se queja con rugido 'duele'); el último lo cubre "¡Toma, toma!"
+  if (J.vida > 0) { S.pegaN = ((S.pegaN ?? Math.floor(Math.random() * 4)) + 1) % 4; const n = S.pegaN + 1; setTimeout(() => { if (S.jefe === J) dice('j_pega' + n, true); }, 220); }
 }
 function fallaJefe() { const J = S.jefe; rugido(J, 'ruge', 0.7, 1.15); J.u.blanco.visible = false; J.opp = null; J.fallas++; J.fase = 'regresa'; J.t = 0; if (J.fallas >= 2) { J.fase = 'huye'; J.t = 0; } } // Daniel (26 dic): con 2 fallas, seguidas o no, se va
 // DISPARO AL PISO del alien (Daniel, 24 dic): carga, avienta una bola de energía al piso y sale una onda de choque
