@@ -14,53 +14,66 @@ const NEG = M('#151320'), BL = M('#fffaf0');
 const ojo = (g, p, r = 0.22) => { add(g, esf(r * 1.25, 10, 8), BL, p); add(g, esf(r, 10, 8), NEG, [p[0], p[1], p[2] + r * 0.55]); }; // los jefes miran hacia +z (hacia Croco)
 
 // ---------- CANGREJO GIGANTE (espécimen 36) ----------
+// Daniel (28 dic, 2a vuelta): "más fiel al del juego": el espécimen 36 del laboratorio de Pelican Valley es un cangrejo
+// enorme de caparazón ancho y grumoso (gris/café con verde, como piedra con percebes), tenazas gigantes guinda con dientes,
+// ojos naranjas en palitos cortos y una boca con mandíbulas. Caparazón con vértices movidos y colores por vértice (se ve rugoso).
+function rugosa(geo, fuerza, cols, seed = 1) {
+  const p = geo.attributes.position, v = new THREE.Vector3(), c = new THREE.Color(), arr = [];
+  const h = (x, y, z) => { const n = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719 + seed) * 43758.5453; return n - Math.floor(n); };
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = h(+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2));
+    v.multiplyScalar(1 + (n - 0.5) * fuerza); p.setXYZ(i, v.x, v.y, v.z); c.set(cols[Math.floor(n * cols.length) % cols.length]); arr.push(c.r, c.g, c.b); }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(arr, 3)); geo.computeVertexNormals(); return geo;
+}
 export function cangrejoJefe() {
   const g = new THREE.Group(); const cuerpo = grupo(g, [0, 1.7, 0]);
-  // Daniel (28 dic): como en el juego, no todo naranja: caparazón gris verdoso con manchas y percebes, patas y tenazas guinda, ojos naranjas
-  const capa = M('#6a6446'), capaO = M('#4b4632'), mancha = M('#8f8a68'), crema = M('#d8b89a'), rojo = M('#8e3640'), rojoO = M('#64232c'), uña = M('#e9d2b8');
-  add(cuerpo, esf(2.1, 14, 9), capa, [0, 0, 0], [0, 0, 0], [1.25, 0.55, 1]);
-  add(cuerpo, esf(1.6, 12, 7), capaO, [0, 0.35, -0.2], [0, 0, 0], [1.25, 0.45, 0.9]);
-  add(cuerpo, esf(1.9, 12, 7), crema, [0, -0.35, 0.1], [0, 0, 0], [1.2, 0.35, 0.95]);
-  for (let i = 0; i < 16; i++) { const a = i * 2.39, r = 0.5 + (i % 4) * 0.42; add(cuerpo, esf(0.16 + (i % 3) * 0.07, 6, 4), i % 3 ? mancha : M('#3a3626'), [Math.cos(a) * r * 1.3, 0.62 + (1.8 - r) * 0.12, Math.sin(a) * r * 0.85 - 0.15], [0, 0, 0], [1, 0.45, 1]); }
-  for (let i = 0; i < 9; i++) { const a = i * 1.7 + 0.4, r = 0.7 + (i % 3) * 0.45; add(cuerpo, cil(0.07, 0.13, 0.2, 6), M('#c9c4ae'), [Math.cos(a) * r * 1.3, 0.75 + (1.8 - r) * 0.1, Math.sin(a) * r * 0.8 - 0.2]); } // percebes
-  for (let i = 0; i < 7; i++) add(cuerpo, new THREE.ConeGeometry(0.13, 0.32, 5), capaO, [-1.8 + i * 0.6, 0.7 - Math.abs(i - 3) * 0.08, 1.35 - Math.abs(i - 3) * 0.12], [0.5, 0, 0]); // borde dentado del caparazón
-  const tag = add(cuerpo, B(1.3, 0.34, 0.06), M('#ffd166', { emissive: '#ff9a3c', emissiveIntensity: 0.4 }), [0, 0.15, 1.95], [-0.2, 0, 0]); // placa "36"
-  add(cuerpo, B(0.22, 0.2, 0.07), NEG, [-0.22, 0.15, 1.99], [-0.2, 0, 0]); add(cuerpo, B(0.22, 0.2, 0.07), NEG, [0.22, 0.15, 1.99], [-0.2, 0, 0]); void tag;
-  // ojos en palitos
+  const VC = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85, ...o });
+  const piedra = ['#6d6650', '#5a5540', '#8a8670', '#4a4636', '#6b4a40', '#857d66', '#5e3e36'], guinda = ['#8a2f3a', '#6e2430', '#9c4048', '#5a1c26', '#7d3a3a'];
+  const rojo = VC(), rojoO = M('#5a1c26'), uña = M('#e6d2b6'), crema = M('#c9a98c'), naranja = E('#ff7a12', 1.1);
+  // caparazón ancho y rugoso
+  const cap = add(cuerpo, rugosa(new THREE.SphereGeometry(2.2, 22, 12), 0.16, piedra, 3), VC(), [0, 0, 0], [0, 0, 0], [1.35, 0.5, 1]);
+  add(cuerpo, rugosa(new THREE.SphereGeometry(1.7, 16, 9), 0.22, piedra, 7), VC(), [0, 0.42, -0.25], [0, 0, 0], [1.3, 0.42, 0.88]); void cap;
+  add(cuerpo, esf(2.0, 14, 7), crema, [0, -0.38, 0.1], [0, 0, 0], [1.3, 0.3, 0.95]);
+  for (let i = 0; i < 26; i++) { const a = i * 2.39996, r = 0.35 + Math.sqrt(i / 26) * 1.75; const x = Math.cos(a) * r * 1.35, zz = Math.sin(a) * r * 0.92 - 0.1;
+    const y = 0.25 + Math.sqrt(Math.max(0, 1 - (r / 2.2) ** 2)) * 0.95; add(cuerpo, rugosa(new THREE.SphereGeometry(0.2 + (i % 4) * 0.06, 6, 4), 0.3, piedra, i), VC(), [x, y, zz], [0, 0, 0], [1, 0.55, 1]); } // grumos
+  for (let i = 0; i < 12; i++) { const a = i * 1.7 + 0.4, r = 0.6 + (i % 4) * 0.38; add(cuerpo, cil(0.06, 0.12, 0.18, 6), M('#cfcab4'), [Math.cos(a) * r * 1.3, 0.62 + (1.9 - r) * 0.18, Math.sin(a) * r * 0.8 - 0.2]); } // percebes
+  for (let i = 0; i < 11; i++) { const a = Math.PI * (0.1 + i * 0.08); add(cuerpo, new THREE.ConeGeometry(0.15, 0.45, 5), M('#4a4636'), [Math.cos(a) * 2.85, 0.15, Math.sin(a) * 2.0 * 0.95], [Math.PI / 2 - 0.3, 0, -Math.cos(a) * 0.9]); } // borde con picos al frente
+  // ojos naranjas en palitos cortos y cejas de caparazón
   const ojos = [];
-  const naranja = E('#ff8a1e', 0.9);
-  [-0.7, 0.7].forEach(x => { const p = grupo(cuerpo, [x, 0.6, 1.2]); add(p, cil(0.1, 0.12, 0.9, 6), rojo, [0, 0.45, 0]); add(p, esf(0.3, 10, 8), naranja, [0, 1.0, 0.05]); add(p, esf(0.13, 8, 6), NEG, [0, 1.0, 0.3]); ojos.push(p); });
-  add(cuerpo, B(1.0, 0.18, 0.1), M('#2a1418'), [0, -0.1, 2.0]); // boca con dientitos
-  for (let i = 0; i < 6; i++) add(cuerpo, new THREE.ConeGeometry(0.06, 0.16, 4), uña, [-0.4 + i * 0.16, -0.02, 2.06], [Math.PI, 0, 0]);
-  // patas (3 por lado)
+  [-0.62, 0.62].forEach(x => { const p = grupo(cuerpo, [x, 0.5, 1.55]); add(p, cil(0.13, 0.16, 0.55, 6), rojoO, [0, 0.27, 0]); add(p, esf(0.3, 12, 9), naranja, [0, 0.62, 0.05]); add(p, esf(0.13, 8, 6), NEG, [0, 0.64, 0.31], [0, 0, 0], [1, 1.4, 0.6]); ojos.push(p);
+    add(cuerpo, new THREE.ConeGeometry(0.22, 0.6, 5), M('#4a4636'), [x * 1.5, 0.65, 1.55], [0.9, 0, -x * 0.9]); });
+  // boca: mandíbulas con dientitos
+  const boca = grupo(cuerpo, [0, -0.15, 1.95]); add(boca, B(1.2, 0.5, 0.3), M('#2a1418')); [-1, 1].forEach(l => { add(boca, B(0.5, 0.42, 0.2), M('#7a3a3c'), [l * 0.32, 0.02, 0.18], [0, l * 0.25, 0]); for (let k = 0; k < 4; k++) add(boca, new THREE.ConeGeometry(0.06, 0.2, 4), uña, [l * (0.12 + k * 0.11), -0.18, 0.3], [Math.PI, 0, 0]); });
+  // patas (4 por lado), guinda con picos
   const patas = [];
-  for (const lado of [-1, 1]) for (let i = 0; i < 3; i++) {
-    const p = grupo(g, [lado * 2.1, 1.6, 0.6 - i * 0.75], [0, 0, 0]);
-    add(p, B(1.5, 0.28, 0.28), rojo, [lado * 0.7, 0.25, 0], [0, 0, lado * 0.45]);
-    add(p, B(0.26, 1.6, 0.26), rojoO, [lado * 1.45, -0.55, 0], [0, 0, -lado * 0.2]);
-    add(p, new THREE.ConeGeometry(0.12, 0.4, 4), uña, [lado * 1.6, -1.45, 0], [Math.PI, 0, -lado * 0.2]);
+  for (const lado of [-1, 1]) for (let i = 0; i < 4; i++) {
+    const p = grupo(g, [lado * 2.3, 1.55, 0.7 - i * 0.62], [0, lado * (i - 1.5) * 0.18, 0]);
+    add(p, rugosa(new THREE.BoxGeometry(1.7, 0.32, 0.32, 3, 1, 1), 0.12, guinda, i + lado * 9), rojo, [lado * 0.8, 0.3, 0], [0, 0, lado * 0.5]);
+    add(p, rugosa(new THREE.BoxGeometry(0.28, 1.8, 0.28, 1, 3, 1), 0.12, guinda, i * 3 + lado), rojo, [lado * 1.65, -0.6, 0], [0, 0, -lado * 0.22]);
+    for (let k = 0; k < 3; k++) add(p, new THREE.ConeGeometry(0.06, 0.2, 4), uña, [lado * (1.5 + k * 0.05), -0.2 - k * 0.45, 0.14], [0.6, 0, 0]);
+    add(p, new THREE.ConeGeometry(0.12, 0.45, 4), uña, [lado * 1.85, -1.6, 0], [Math.PI, 0, -lado * 0.22]);
     patas.push(p);
   }
-  // tenazas
+  // tenazas gigantes, rugosas, con dientes en las dos pinzas
   const tenaza = (lado) => {
-    const brazo = grupo(g, [lado * 2.0, 1.9, 1.2], [0, 0, 0]);
-    add(brazo, B(0.5, 0.5, 1.8), rojo, [0, 0, 0.8]);
-    const pinza = grupo(brazo, [0, 0.1, 2.0]);
-    add(pinza, esf(0.75, 10, 7), rojo, [0, 0, 0.3], [0, 0, 0], [1, 0.8, 1.2]);
-    for (let k = 0; k < 4; k++) add(pinza, esf(0.12, 5, 4), mancha, [Math.cos(k * 1.9) * 0.45, 0.45, 0.1 + k * 0.2]); // grumos como el del juego
-    const arriba = grupo(pinza, [0, 0.25, 0.8]); add(arriba, B(0.55, 0.32, 1.3), rojoO, [0, 0, 0.6]); add(arriba, new THREE.ConeGeometry(0.2, 0.5, 5), uña, [0, 0, 1.35], [Math.PI / 2, 0, 0]);
-    for (let k = 0; k < 3; k++) add(arriba, new THREE.ConeGeometry(0.07, 0.2, 4), uña, [0, -0.2, 0.2 + k * 0.35], [Math.PI, 0, 0]);
-    const abajo = grupo(pinza, [0, -0.25, 0.8]); add(abajo, B(0.5, 0.28, 1.1), rojo, [0, 0, 0.5]); add(abajo, new THREE.ConeGeometry(0.18, 0.4, 5), uña, [0, 0, 1.15], [Math.PI / 2, 0, 0]);
+    const brazo = grupo(g, [lado * 2.1, 1.95, 1.3], [0, -lado * 0.15, 0]);
+    add(brazo, rugosa(new THREE.BoxGeometry(0.6, 0.6, 1.9, 1, 1, 3), 0.15, guinda, lado * 5), rojo, [0, 0, 0.85]);
+    const pinza = grupo(brazo, [0, 0.1, 2.1]);
+    add(pinza, rugosa(new THREE.SphereGeometry(0.95, 12, 9), 0.18, guinda, lado * 11), rojo, [0, 0, 0.3], [0, 0, 0], [1, 0.85, 1.25]);
+    for (let k = 0; k < 6; k++) add(pinza, esf(0.13, 5, 4), M('#b25a5a'), [Math.cos(k * 1.9) * 0.6, 0.55 + Math.sin(k) * 0.12, -0.1 + k * 0.18]); // verrugas
+    const arriba = grupo(pinza, [0, 0.3, 1.0]); add(arriba, rugosa(new THREE.BoxGeometry(0.62, 0.38, 1.6, 1, 1, 3), 0.12, guinda, lado * 13), rojo, [0, 0, 0.75]); add(arriba, new THREE.ConeGeometry(0.22, 0.55, 5), uña, [0, 0, 1.75], [Math.PI / 2, 0, 0]);
+    for (let k = 0; k < 5; k++) add(arriba, new THREE.ConeGeometry(0.075, 0.24, 4), uña, [0, -0.25, 0.15 + k * 0.3], [Math.PI, 0, 0]);
+    const abajo = grupo(pinza, [0, -0.3, 1.0]); add(abajo, rugosa(new THREE.BoxGeometry(0.56, 0.32, 1.35, 1, 1, 3), 0.12, guinda, lado * 17), rojo, [0, 0, 0.62]); add(abajo, new THREE.ConeGeometry(0.2, 0.5, 5), uña, [0, 0, 1.5], [Math.PI / 2, 0, 0]);
+    for (let k = 0; k < 4; k++) add(abajo, new THREE.ConeGeometry(0.07, 0.22, 4), uña, [0, 0.22, 0.15 + k * 0.3]);
     return { brazo, pinza, arriba, abajo };
   };
   const tL = tenaza(-1), tR = tenaza(1);
-  // "aquí pégale": aro amarillo que brilla en el caparazón cuando se atora
-  const blanco = add(g, new THREE.RingGeometry(0.9, 1.25, 24), new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }), [0, 2.75, 0], [-Math.PI / 2, 0, 0]);
+  const tag = add(cuerpo, B(0.9, 0.26, 0.05), M('#d7d2c4', { metalness: 0.5, roughness: 0.4 }), [1.2, 0.55, 1.45], [-0.5, 0.4, 0.1]); void tag; // plaquita del laboratorio
+  const blanco = add(g, new THREE.RingGeometry(0.9, 1.25, 24), new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }), [0, 2.85, 0], [-Math.PI / 2, 0, 0]);
   blanco.visible = false;
-  const estrellas = grupo(g, [0, 2.9, 0]); estrellas.visible = false; const amarillo = E('#ffe14d', 1.2);
+  const estrellas = grupo(g, [0, 3.0, 0]); estrellas.visible = false; const amarillo = E('#ffe14d', 1.2);
   const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.13 : 0.3, a = i / 10 * Math.PI * 2; i ? st.lineTo(Math.sin(a) * r, Math.cos(a) * r) : st.moveTo(Math.sin(a) * r, Math.cos(a) * r); }
-  const sg = new THREE.ExtrudeGeometry(st, { depth: 0.08, bevelEnabled: false }); for (let i = 0; i < 5; i++) { const e = add(estrellas, sg, amarillo); const a = i / 5 * Math.PI * 2; e.position.set(Math.cos(a) * 1.2, 0, Math.sin(a) * 1.2); }
-  g.userData = { jefe: 'cangrejo', cuerpo, patas, tL, tR, ojos, blanco, estrellas, top: 2.6 };
+  const sg = new THREE.ExtrudeGeometry(st, { depth: 0.08, bevelEnabled: false }); for (let i = 0; i < 5; i++) { const e = add(estrellas, sg, amarillo); const a = i / 5 * Math.PI * 2; e.position.set(Math.cos(a) * 1.3, 0, Math.sin(a) * 1.3); }
+  g.userData = { jefe: 'cangrejo', cuerpo, patas, tL, tR, ojos, blanco, estrellas, top: 2.7 };
   return g;
 }
 
@@ -322,9 +335,9 @@ const css = `
 #jTinta .gota{position:absolute;transform-origin:50% 50%;animation:gPop .32s cubic-bezier(.2,1.6,.4,1) both;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
 #jTinta .gota.va{animation:gVa .7s ease-in forwards}
 #jTinta .gota .esc{transform-box:fill-box;transform-origin:50% 0;animation:gEsc 2.6s ease-in both}
-@keyframes gPop{0%{transform:scale(.15) rotate(var(--r));opacity:.2}100%{transform:scale(1) rotate(var(--r));opacity:.68}}
+@keyframes gPop{0%{transform:scale(.15) rotate(var(--r));opacity:.2}100%{transform:scale(1) rotate(var(--r));opacity:1}}
 @keyframes gEsc{0%{transform:scaleY(.05)}100%{transform:scaleY(1)}}
-@keyframes gVa{0%{opacity:.68;transform:scale(1) rotate(var(--r)) translateY(0)}100%{opacity:0;transform:scale(1.04) rotate(var(--r)) translateY(40px)}}
+@keyframes gVa{0%{opacity:1;transform:scale(1) rotate(var(--r)) translateY(0)}100%{opacity:0;transform:scale(1.04) rotate(var(--r)) translateY(40px)}}
 `;
 let ui = null;
 function armar() {
@@ -369,9 +382,9 @@ export function tinta(on) {
   const el = armar().tinta; clearTimeout(_tintaT);
   if (!on) { el.querySelectorAll('.gota').forEach(g => g.classList.add('va')); _tintaT = setTimeout(() => { el.innerHTML = ''; }, 750); return; }
   el.innerHTML = ''; let seed = Math.random() * 1000; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-  const W = innerWidth, H = innerHeight, sitios = [[0.5, 0.42, 1.05], [0.2, 0.25, 0.62], [0.82, 0.6, 0.7], [0.3, 0.72, 0.5], [0.78, 0.18, 0.45]];
+  const W = innerWidth, H = innerHeight, sitios = [[0.5, 0.45, 1.6], [0.15, 0.18, 1.15], [0.85, 0.2, 1.1], [0.15, 0.6, 1.1], [0.86, 0.64, 1.1], [0.5, 0.08, 0.95], [0.5, 0.84, 1.05], [0.12, 0.92, 0.8], [0.9, 0.93, 0.8], [0.5, 0.62, 0.7], [0.3, 0.36, 0.6], [0.72, 0.4, 0.6]];
   sitios.forEach(([x, y, k], i) => { const tam = Math.min(W, H) * 0.95 * k, g = document.createElement('div'); g.className = 'gota';
     g.style.cssText = `left:${x * W - tam / 2}px;top:${y * H - tam * 0.55}px;width:${tam}px;height:${tam * 1.43}px;--r:${(rnd() * 40 - 20).toFixed(0)}deg;animation-delay:${i * 0.07}s`;
     g.innerHTML = manchaSVG(rnd); el.appendChild(g); });
-  _tintaT = setTimeout(() => tinta(false), 2600); // se va sola
+  _tintaT = setTimeout(() => tinta(false), 2900); // se va sola
 }
